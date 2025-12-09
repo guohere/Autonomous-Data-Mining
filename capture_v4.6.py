@@ -38,7 +38,7 @@ def is_caption(text):
 def is_significant_text(block):
     text = block[4].strip()
     if is_caption(text): return True
-    if len(text) < 35: return False
+    if len(text) < 55: return False
     return True
 
 def get_column_bounds(page, cap_rect):
@@ -148,4 +148,4 @@ def extract_figures_v4_6(pdf_path, output_folder="extracted_figures_v4_6"):
                     f.write(cap_text)
                 print(f"Saved {filename_base} (Cleaned)")
 
-extract_figures_v4_6("downloaded_pdfs/2405.11375.pdf")
+extract_figures_v4_6("downloaded_pdfs/2501.05616.pdf")

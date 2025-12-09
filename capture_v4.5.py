@@ -145,8 +145,8 @@ def extract_figures_v4_5(pdf_path, output_folder="extracted_figures_v4_5"):
                 # Save
                 cleaned_image.save(f"{output_folder}/{filename_base}.png")
                 
-                with open(f"{output_folder}/{filename_base}.txt", "w", encoding="utf-8") as f:
-                    f.write(cap_text)
+                # with open(f"{output_folder}/{filename_base}.txt", "w", encoding="utf-8") as f:
+                #     f.write(cap_text)
                 print(f"Saved cleaned figure: {filename_base}")
 
 extract_figures_v4_5("downloaded_pdfs/2405.11375.pdf")
