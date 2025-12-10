@@ -20,8 +20,23 @@ from quantum_analysis import QuantumKnowledgeBase
 
 # --- CONFIGURATION ---
 EXAM_ID = "63"  
-PAPER_LIST_FILE = "paper_list_63.txt"
-CSV_OUTPUT_FILE = f"paper_list_counts_{EXAM_ID}.csv"
+# ... existing imports ...
+
+# 1. current_dir is ".../src/text_processing"
+current_dir = os.path.dirname(os.path.abspath(__file__))
+
+# 2. parent_dir is ".../src"
+parent_dir = os.path.dirname(current_dir)
+
+# 3. NEW: Get the project root by going up one more level (".../NLP")
+project_root = os.path.dirname(parent_dir)
+
+# --- CONFIGURATION ---
+EXAM_ID = "63"
+
+# 4. Join the root path with your filename
+PAPER_LIST_FILE = os.path.join(project_root, "paper_list_63.txt")
+CSV_OUTPUT_FILE = os.path.join(project_root, f"paper_list_counts_{EXAM_ID}.csv")
 
 # Batch Control (Process only a subset)
 START_INDEX = 0
