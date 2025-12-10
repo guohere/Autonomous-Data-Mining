@@ -31,7 +31,7 @@ CSV_OUTPUT_FILE = os.path.join(project_root, f"paper_list_counts_{EXAM_ID}.csv")
 
 # Batch Control (Process only a subset)
 START_INDEX = 0
-END_INDEX = 100  # Set to None to run all
+END_INDEX = 11  # Set to None to run all
 
 def update_csv_log(csv_path, paper_id, count):
     """Appends the result to the CSV file immediately."""
@@ -89,6 +89,7 @@ def main():
                 
                 # C. Extract Metadata & Filter
                 raw_metadata, clean_text = parser.extract_metadata()
+                print(f"\n[CRITICAL DEBUG] The text inside the PDF is:\n'{clean_text}'\n")
                 pbar.write(f"   [DEBUG] Paper {paper_id}: Found {len(raw_metadata)} figures. Text length: {len(clean_text)} chars")
 
                 final_metadata = []

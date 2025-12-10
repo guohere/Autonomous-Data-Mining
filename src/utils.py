@@ -3,6 +3,7 @@ import fitz  # PyMuPDF
 import os
 import re
 import requests
+import time
 import io
 from typing import List, Dict, Tuple
 from PIL import Image, ImageChops
@@ -87,18 +88,39 @@ def download_arxiv_paper(arxiv_id: str, save_folder: str = "downloaded_pdfs") ->
     if not os.path.exists(save_folder): os.makedirs(save_folder)
     save_path = os.path.join(save_folder, f"{clean_id}.pdf")
     
-    if os.path.exists(save_path): return save_path
-
-    print(f"[Download] Downloading {clean_id}...")
-    try:
-        response = requests.get(pdf_url, stream=True)
-        response.raise_for_status()
-        with open(save_path, "wb") as f:
-            for chunk in response.iter_content(chunk_size=8192):
-                f.write(chunk)
+    if os.path.exists(save_path) and os.path.getsize(save_path) > 10000:
+        # print(f"[Cache] Found {arxiv_id}")
         return save_path
+    # --- CRITICAL FIX: IDENTIFY YOURSELF ---
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
+    }
+    # ---------------------------------------
+
+    try:
+        response = requests.get(pdf_url, headers=headers, timeout=30)
+        
+        # Check if we got blocked
+        if response.status_code == 403:
+            print(f"[BLOCKED] ArXiv refused connection for {arxiv_id}. Wait a while.")
+            return None
+            
+        if response.status_code == 200:
+            with open(save_path, "wb") as f:
+                f.write(response.content)
+            
+            # Double check we didn't download a tiny error file
+            if os.path.getsize(save_path) < 10000:
+                print(f"[Error] Downloaded file too small (likely HTML error). Deleting.")
+                os.remove(save_path)
+                return None
+                
+            print(f"[Download] Success: {arxiv_id}")
+            time.sleep(3) # Nice wait inside the downloader too
+            return save_path
+            
     except Exception as e:
-        print(f"[Error] Failed to download {clean_id}: {e}")
+        print(f"[Error] Download failed: {e}")
         return None
 
 # ==========================================
