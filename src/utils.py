@@ -4,7 +4,7 @@ import os
 import re
 import requests
 import io
-from typing import List, Dict
+from typing import List, Dict, Tuple
 from PIL import Image, ImageChops
 
 # ==========================================
@@ -29,9 +29,18 @@ def trim_whitespace(pil_image, padding=10):
     return pil_image 
 
 def is_caption(text):
-    """Check if text looks like a Figure/Table caption."""
-    pattern = r"^\s*(fig|figure|fig\.|table)\s*(\d+|[IVX]+)"
+    """
+    Check if text looks like a Figure caption (Strictly NO Tables).
+    Matches: "Fig 1", "Figure 2", "Fig. 3"
+    """
+    pattern = r"^\s*(fig|figure|fig\.)\s*(\d+|[IVX]+)"
     return bool(re.match(pattern, text, re.IGNORECASE))
+
+def extract_fig_number(text):
+    """Extracts the integer number from a caption string."""
+    # This was missing in your code!
+    match = re.search(r"(\d+)", text)
+    return int(match.group(1)) if match else 0
 
 def is_significant_text(block):
     text = block[4].strip()
@@ -77,8 +86,10 @@ def download_arxiv_paper(arxiv_id: str, save_folder: str = "downloaded_pdfs") ->
 # ==========================================
 
 class QuantumPaperParser:
-    def __init__(self, pdf_path: str, base_output_folder: str = "extracted_data"):
+    # UPDATED: Added arxiv_id here so we can save it later
+    def __init__(self, pdf_path: str, arxiv_id: str = "Unknown", base_output_folder: str = "extracted_data"):
         self.pdf_path = pdf_path
+        self.arxiv_id = arxiv_id  # Store the ID
         self.filename = os.path.basename(pdf_path).replace(".pdf", "")
         self.output_folder = os.path.join(base_output_folder, self.filename)
         
@@ -118,7 +129,79 @@ class QuantumPaperParser:
                 if is_caption(text) or text.isdigit(): continue
                 full_text.append(text)
         return "\n\n".join(full_text)
+    
+    def find_text_references(self, full_text: str, fig_num: int) -> Tuple[List[str], List[Tuple[int, int]]]:
+        """
+        Searches the main text for mentions of "Fig X" or "Figure X".
+        Returns:
+            1. List of descriptive snippets (context windows).
+            2. List of (start, end) tuples for those snippets.
+        """
+        descriptions = []
+        positions = []
+        
+        # Regex to find references in body text
+        pattern_str = rf"\b(?:fig\.?|figure)s?\s*{fig_num}(?!\d)"
+        search_pattern = re.compile(pattern_str, re.IGNORECASE)
+        
+        for match in search_pattern.finditer(full_text):
+            # Define Context Window (300 chars before and after)
+            start_idx = max(0, match.start() - 300)
+            end_idx = min(len(full_text), match.end() + 300)
+            
+            # Extract the text
+            snippet = full_text[start_idx:end_idx].replace("\n", " ")
+            descriptions.append(f"...{snippet}...")
+            positions.append((start_idx, end_idx))
+            
+        return descriptions, positions
 
+    def extract_metadata(self) -> Tuple[List[Dict], str]:
+        """
+        Main function to generate the final JSON-like structure.
+        Returns: (metadata_list, clean_full_text)
+        """
+        print(f"[Processing] Metadata Extraction for {self.filename}...")
+        
+        # 1. Get the Clean Text first (to search in)
+        full_clean_text = self.extract_clean_text()
+        
+        metadata_list = []
+
+        for page_num, page in enumerate(self.doc):
+            blocks = page.get_text("blocks")
+            blocks.sort(key=lambda b: b[1])
+
+            for block in blocks:
+                text = block[4].strip()
+                
+                if is_caption(text):
+                    # --- CORE METADATA ---
+                    fig_number = extract_fig_number(text)
+                    
+                    # --- CONTEXT EXTRACTION ---
+                    # Search the main body text for references to this specific figure
+                    descs, positions = self.find_text_references(full_clean_text, fig_number)
+
+                    # --- BUILD DICTIONARY ---
+                    meta = {
+                        "arxiv_number": self.arxiv_id,
+                        "page_number": page_num + 1,
+                        "figure_number": fig_number,
+                        "caption_text": text,
+                        
+                        # The "Hard" parts (Placeholders for future AI step)
+                        "quantum_gates": [],    # To be filled by VLM
+                        "quantum_problem": "",  # To be filled by LLM
+                        
+                        # The Text Analysis parts
+                        "descriptions": descs,
+                        "text_positions": positions
+                    }
+                    metadata_list.append(meta)
+        
+        return metadata_list, full_clean_text
+    
     def get_column_bounds(self, page, cap_rect):
         page_w = page.rect.width
         cap_center = (cap_rect.x0 + cap_rect.x1) / 2

@@ -1,0 +1,116 @@
+CAPTIONS FOR arXiv:2504.01914
+==============================
+
+[Page 2] FIG. 1. Experimental setup for entangled time-reversal global-phase spectroscopy (GPS) a, Laser-cooled atoms
+are conﬁned in a 2D optical lattice (red) inside a high-ﬁnesse optical cavity. A transverse lattice along the y axis is created via
+retro-reﬂection oﬀthe (square) mirror. Squeezing and probing light (green) is sent through the cavity along the z axis, while
+the clock laser (yellow) is aligned with the transverse lattice. The blue arrow represents the RF ﬁeld used for rotations of the
+nuclear Zeeman ground states {|↑⟩, |↓⟩}. The objects in the picture are rendered not to scale. b, Simpliﬁed energy level diagram
+with states |↓⟩≡|1S0, mI = −1
+
+[Page 3] FIG. 2. Optical global phase encoding and readout. a,
+A geometric phase is imprinted onto the |↑⟩state using strings
+of m pairs of clock π-pulses with alternating phases, 0 and
+α, and is mapped onto the normalized collective spin Sy/S.
+The gray and red points depict Sy/S as a function of α for
+resonant and oﬀ-resonant optical driving, respectively. Here,
+Ω/(2π) = 4.5 kHz for all the datasets, as well as ∆/(2π) =
+1 kHz for m = 1 and ∆/(2π) = 1.2 kHz for m = 2.
+b,
+Dependence of the phase shift, ∆ϕ, on the clock laser detuning
+for diﬀerent Rabi frequencies and numbers m of pulse pairs.
+The lines represent the theoretical prediction ∆ϕ = πm∆/Ω
+for ∆/Ω≪1. Throughout the manuscript, the labels above
+the pulses in the pulse diagrams, of the form (θ)φ, specify the
+pulse amplitude (in terms of the resonant rotation angle, θ,
+expressed in radians), and phase (φ, expressed in radians).
+Inset, Trajectories traversed on the Bloch spheres for oﬀ-
+resonant Rabi pulses for α = 0 and α = π. Note that for
+nonzero α, the encoded geometric phase equals half the area
+enclosed by the unclosed trajectory and the shortest geodesic
+connecting the initial and ﬁnal points [63]. Error bars indicate
+one standard deviation in this and the following ﬁgures.
+
+[Page 4] FIG. 3. Rabi and rotary echo sequences on the clock
+transition. a, The gray (red) points show the |↑⟩popula-
+tion oscillation under the resonant Rabi, α = 0, (rotary echo,
+α = π) sequence with Ω/(2π) = 1.8 kHz.
+The solid lines
+represent the models of population dynamics factoring the
+ﬁnite temperature eﬀects and slight beam misalignment in
+agreement with ref. [62], as well as the exponential decay of
+the clock state over the lifetime of 0.25(2) seconds. b, The
+ground-state contrast measured after m cycles of resonant,
+symmetric phase encoding with Ω/(2π) = 3.8 kHz. The red
+(gray) points correspond to the rotary echo sequence (Rabi se-
+quence). The solid lines represent linear ﬁts. The rotary-echo
+sequence (α = π) retains high contrast in spite of inhomoge-
+neously broadened atom-light coupling. Faster contrast decay
+of the Rabi sequence (gray points), compared to the panel a,
+is likely due to an increase in misalignment angle (from 3.5
+mrad to 7 mrad).
+
+[Page 5] FIG. 4. Quantum ampliﬁcation measurement of the optically encoded phase. a, A pair of entangling pulses with
+durations τ (±) generate the squeezing-unsqueezing dynamics in the ground state manifold. The red data points display nor-
+malized Sy-variances as a function of the pulse duration ratio τ (−)/τ (+), with τ (+) ﬁxed to 8.5 ms, in good agreement with the
+microscopic model indicated by the black line (see [59]). b, The red (gray) points represent the average values of Sy/S (Sz/S)
+as a function of the ﬁnal clock pulse phase in a time-reversal (CSS reference) diﬀerential measurement. The red and gray lines
+represent the linear ﬁts of the slope at α = 0. The solid black line is a numerical simulation of the data, extending beyond
+the linear ampliﬁcation regime. For the equivalent scenario of the clock detuning measurement, α would map to π × ∆/Ω
+(c.f. Fig. 2b). c, Spin noise measured at Sy/S = 0 after a time-reversal sequence. d, The CSS reference counterpart of
+dataset from panel c. The ‘PDF’ in panels c and d stands for probability density function, estimated based on more than 100
+measurement outcomes summarized by the histograms. The color coding in the pulse diagrams is consistent with Fig. 1a-b
+(Green: entangling light, blue: RF, yellow/orange: clock laser).
+
+[Page 9] FIG. 5. Calibration of the eﬀective single-atom cavity
+cooperativity. The red points illustrate the measured vari-
+ances of ηSz for binned data sets as a function of the average
+ηN. The black line is a linear ﬁt with slope of η/4, yield-
+ing η = 3.2(2). Numbers of data points per bin (from left to
+right): 42, 104, 153, 142, 163 and 36. The size of the error
+bar of the last point results from a lower number of binned
+data points, and intrinsically larger var(Sz) of the CSS for an
+increased atom number, N.
+
+[Page 9] FIG. 6. Evaluation of the transition cross talk. The gray
+points represent resonant Rabi oscillations on an optical clock
+transition following initialization to the |↑⟩state. The red and
+yellow points correspond to Rabi and rotary echo sequences,
+respectively, following initialization to the |↓⟩state.
+In all
+three sequences, the laser frequency was resonant with the
+|↑⟩→|c↓⟩transition.
+
+[Page 10] FIG. 8. Contrast loss from Rayleigh scattering during
+entangling dynamics. a, The contrast measured after the
+CSS reference sequence from Fig. 4. b, The contrast mea-
+sured after the quantum-ampliﬁed sequence from Fig. 4.
+
+[Page 10] FIG. 7. Metrological gain in the RF phase encoding
+scheme. a, The red (gray) points represent the measured
+Sy/S (Sz/S) as a function of the composite rotation phase,
+α, in the time-reversal (CSS reference) sequence. b, The spin
+noise statistics in the time-reversal sequence.
+c, The spin
+noise statistics in the CSS reference sequence. The ‘PDF’ in
+panels b and c stands for probability density function, esti-
+mated based on more than 100 measurement outcomes sum-
+marized by the histograms. The color coding in the pulse di-
+agrams is consistent with Fig. 1a-b (Green: entangling light,
+blue: RF).
+
+[Page 12] FIG. 1.
+Time-domain phase responses and sensitivity functions for selected spectroscopic sequences.
+Phase
+response of a, Ramsey spectroscopy, b, single-cycle GPS, c, Rabi spectroscopy, d, multi-cycle GPS (m = 8 cycles).
+e,
+Phase noise sensitivity functions of considered spectroscopic sequences. f, Frequency noise sensitivity functions of considered
+spectroscopic sequences. The interrogation time, τ, is the same for all sequences. The color-coding establishes correspondence
+between panels a-d and panels e and f.
+
+[Page 15] FIG. 2. Shearing strengths and dephasing levels in a cavity-mediated OAT. The solid lines display shearing strengths
+(Q), levels of non-unitary broadening (F) and Rayleigh scattering rates (nγ
+sc.) calculated using the microscopic model with
+parameters from the table I for a range of entangling light detunings from the |↑⟩→|e⟩transition (∆e). The vertical dashed
+lines coincide with the vacuum-Rabi-split cavity transmission peaks.
+

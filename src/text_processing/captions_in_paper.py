@@ -1,5 +1,6 @@
 import os
 import sys
+import json
 
 # Get the directory of the current script (src/text_processing)
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -33,35 +34,35 @@ if __name__ == "__main__":
         pdf_path = download_arxiv_paper(paper_id)
 
         if pdf_path:
-            parser = QuantumPaperParser(pdf_path)
+            parser = QuantumPaperParser(pdf_path, arxiv_id=paper_id)
 
             # --- Task A: Get list of captions ---
-            captions = parser.extract_captions_list()
+            metadata_list, clean_text = parser.extract_metadata()
             
-            print(f"Found {len(captions)} captions.")
+            print(f"Found {len(metadata_list)} figures.")
 
-            # --- Task B: Get text only (saved to file) ---
-            clean_text = parser.extract_clean_text()
-            text_file_path = os.path.join(parser.output_folder, "paper_text.txt")
-            with open(text_file_path, "w", encoding="utf-8") as f:
-                f.write("=== CAPTIONS EXTRACTED ===\n\n")
+            # 2. Save Metadata to JSON (Structured Data)
+            json_path = os.path.join(parser.output_folder, "figures_metadata.json")
+            with open(json_path, "w", encoding="utf-8") as f:
+                json.dump(metadata_list, f, indent=4)
+            print(f"Metadata saved to: {json_path}")
+            
+            caption_file_path = os.path.join(parser.output_folder, "captions_list.txt")
+            with open(caption_file_path, "w", encoding="utf-8") as f:
+                f.write(f"CAPTIONS FOR {paper_id}\n")
+                f.write("="*30 + "\n\n")
                 
-                # 2. Loop through the list and format each item as a string
-                for cap in captions:
-                    # Formats as: [Page 3] Figure 1: The diagram of...
-                    line = f"[Page {cap['page']}] {cap['text']}\n" 
+                for item in metadata_list:
+                    # Clean format: [Page X] Figure Y: Caption...
+                    line = f"[Page {item['page_number']}] {item['caption_text']}\n\n"
                     f.write(line)
-                
-                # 3. Add a separator and then the main text
-                f.write("\n=== MAIN TEXT BODY ===\n\n")
-                f.write(clean_text)
-                
-            print(f"Clean text saved to: {text_file_path}")
+            
+            print(f"Caption list saved to: {caption_file_path}")
 
-            # --- Task C: Extract Figures (Images) ---
-            # Uncomment the line below if you want to extract images too
-            # images = parser.extract_figures()
-            # print(f"Extracted {len(images)} images.")
+            # 3. Save Clean Text (for verification)
+            text_path = os.path.join(parser.output_folder, "clean_body_text.txt")
+            with open(text_path, "w", encoding="utf-8") as f:
+                f.write(clean_text)
 
             parser.close()
         

@@ -1,0 +1,1763 @@
+Quantum-ampliﬁed global-phase spectroscopy on an optical clock transition
+
+Leon Zaporski1,*, Qi Liu1,*, Gustavo Velez1,*, Matthew Radzihovsky1,*, Zeyang
+Li1,2, Simone Colombo1,3, Edwin Pedrozo-Pe˜naﬁel1,4, and Vladan Vuleti´c1,†
+
+1MIT-Harvard Center for Ultracold Atoms and Research Laboratory of Electronics,
+Massachusetts Institute of Technology, Cambridge, Massachusetts 02139, USA
+2Department of Applied Physics, Stanford University, Stanford, CA
+3Department of Physics, University of Connecticut,
+196A Auditorium Road, Unit 3046, Storrs, Connecticut 06269-3046, USA
+4Department of Physics, University of Florida, Gainesville, FL 32611, USA
+
+* These authors contributed equally.
+† Correspondence to:
+vuletic@mit.edu.
+
+arXiv:2504.01914v2  [physics.atom-ph]  3 Oct 2025
+
+Optical lattice clocks (OLCs) are at the forefront of precision metrology [1–6], operating near
+a standard quantum limit (SQL) set by quantum noise [4, 7]. Harnessing quantum entanglement
+oﬀers a promising route to surpass this limit [8–16], yet there remain practical roadblocks concern-
+ing scalability and measurement resolution requirements [17, 18]. Here, we adapt the holonomic-
+quantum-gate concept [19, 20] to develop a novel Rabi-type “global-phase spectroscopy” (GPS)
+that utilizes the detuning-sensitive global Aharanov-Anandan phase [21]. With this approach, we
+are able to demonstrate quantum-ampliﬁed time-reversal spectroscopy on an optical clock transition
+that achieves directly measured 2.4(7) dB metrological gain, and 4.0(8) dB improvement in laser
+noise sensitivity beyond the SQL. To this end, we introduce rotary echo to protect the dynamics
+from inhomogeneities in light-atom coupling and implement a laser-noise-canceling diﬀerential mea-
+surement through symmetric phase encoding in two nuclear spin states. Our technique is not limited
+by measurement resolution, scales easily owing to the global nature of entangling interaction, and
+exhibits high resilience to typical experimental imperfections. We expect it to be broadly applicable
+to next-generation atomic clocks and other quantum sensors approaching the fundamental quantum
+precision limits [22–25].
+
+The progress of science is largely determined by the
+level of measurement sensitivity to increasingly weaker
+signals. Among humanity’s most precise sensors, optical
+lattice clocks (OLCs) have reached unprecedented frac-
+tional frequency instability and inaccuracy at the 10−18
+
+berg limit of δϕ = 1/N – the ultimate sensitivity allowed
+by quantum mechanics [8]. Highly entangled resources,
+such as Greenberger–Horne–Zeilinger (GHZ) states, have
+been prepared and have approached this limit in small-
+scale systems [33–35], and were very recently leveraged
+in OLCs to achieve sub-SQL frequency instability [12].
+However, GHZ states are diﬃcult to prepare and main-
+tain for large atom numbers.
+Squeezed states [13–16] are another widely explored
+class of entangled states. They feature wider dynamic
+range and higher tolerance to decoherence and loss com-
+pared to GHZ states, at the expense of intermediate
+levels of improvement beyond the SQL. Thus far, spin
+squeezing has been generated in microwave-coupled man-
+ifolds [36–40], in momentum space [41, 42] and on opti-
+cal transitions [25, 43], where it survived well beyond
+tens of milliseconds [43].
+Spin squeezing has applica-
+tions in atomic magnetometers [44, 45], gravimeters [46]
+and clocks [43, 47, 48].
+Spin squeezed states can ei-
+ther be detected directly, which requires measurement
+resolution below the quantum projection noise limit,
+or by further manipulation of the entangled state af-
+ter phase accumulation, also known as interaction-based
+readout [49].
+The latter includes quantum phase am-
+pliﬁcation techniques [50–54], typically based on time-
+reversed squeezing dynamics, which can be used to ap-
+proach the Heisenberg limit without single-particle res-
+olution [17, 18, 55]. Extensions of the interaction-based
+readout emerged from variational optimization of Ram-
+
+level [1–6].
+Besides serving as precise time references,
+OLCs have paradigmatic applications in advancing rel-
+ativistic geodesy [26–28], detecting variations of funda-
+mental constants [29] and gravitational waves [30], test-
+ing Lorentz invariance [31], and searching for dark mat-
+ter [32].
+The short-term stability of optical clocks is guaranteed
+by locking clock lasers to ultra-stable cavity references,
+while the cancelation of long-term laser frequency drift
+entails closed-loop stabilization to the atomic clock tran-
+sition. Here, the relative phase between laser and atoms
+due to a detuning from atomic resonance is converted
+into a population imbalance that can be directly mea-
+sured. The accuracy and stability of the clock are con-
+ditioned by the precision with which this phase can be
+estimated. For an ensemble of N independent atoms, the
+single-shot uncertainty in phase estimation is fundamen-
+tally limited by quantum projection noise, δϕ = 1/
+√
+
+N,
+known as the standard quantum limit (SQL) [8]. State-
+of-the-art OLCs have reached this limit after suppressing
+the Dick noise, either by shortening dead time [4] or us-
+ing synchronous diﬀerential comparisons in multiplexed
+clocks [7].
+By harnessing multi-particle entanglement
+this precision cap can be further lowered to the Heisen-
+
+2⟩, |↑⟩≡|1S0, mI = + 1
+
+2⟩, |c↓⟩≡|3P0, mI = −1
+
+2⟩, |c↑⟩≡|3P0, mI = + 1
+
+2⟩, |e⟩≡|3P1, mF = + 3
+
+2⟩,
+quantized along the z axis from panel a. The arrows represent the three control ﬁelds from panel a. The cavity mode (vertical
+gray line) is tuned on resonance with the |↑⟩→|e⟩transition. c, In GPS, the clock laser drives the optical qubit state along the
+closed trajectory (yellow curve) on the unit-radius Bloch sphere, encoding a geometric Aharonov-Anandan phase, which equals
+half of the enclosed area, A/2, after a single cyclic evolution. The area A depends on clock laser oscillator (LO) detuning,
+providing a method to measure LO frequency while operating nominally on atomic resonance. d, Illustration of quantum
+ampliﬁcation based on time-reversal. The initial coherent spin state (CSS) is squeezed by a green laser pulse and rotated by
+π/2 by an RF pulse before the clock LO pulse is applied to induce a shift of A/2 that is mapped back onto the Sz axis by
+another π/2 RF pulse. Unsqueezing −χS2
+z subsequently ampliﬁes the signal to M × A/2 along the Sy axis (with M constant
+and independent of A in the vicinity of A = 0 and A = 2π). The blue shading on the generalized Bloch spheres illustrates the
+Wigner quasi-probability distributions in the ground state manifold, {|↑⟩, |↓⟩}⊗N.
+
+sey interferometry [22–24] to balance local sensitivity and
+dynamic range while minimizing the frequency Allan de-
+viation, and were recently demonstrated on an optical
+transition in trapped ions [25]. Despite its potential sig-
+niﬁcance for OLCs, the interaction-based readout on an
+optical clock transition in a neutral-atom system has not
+been demonstrated to date.
+
+novel Rabi-type “global-phase spectroscopy” (GPS) that
+relies on driven cyclic evolution. In this approach, the
+driven optical qubit acquires a global Aharonov-Anandan
+phase [21], which realizes a detuning-sensitive holonomic
+quantum phase gate [19, 20] between the ground states.
+This new GPS method allows us to extend for the ﬁrst
+time entanglement enhancement techniques to Rabi-type
+spectroscopy. While it retains the same dc sensitivity to
+the LO laser noise as conventional Rabi spectroscopy, the
+GPS features reduced sensitivity to the high-frequency
+phase (frequency) noise, following ∝f −4 (∝f −6) scal-
+ing. This is substantially lower than that of Rabi spec-
+troscopy, ∝f −2 (∝f −4), and Ramsey spectroscopy, ∝f 0
+
+Here, we report the ﬁrst experimental quantum ampli-
+ﬁcation of an optical clock phase in a neutral atom en-
+semble and demonstrate spectroscopic precision enhance-
+ment of 2.4(7) dB beyond the SQL. This is achieved
+through cavity-mediated one-axis twisting (OAT) [56]
+which generates squeezing and unsqueezing dynam-
+ics in the nuclear ground states of laser-cooled 171Yb
+atoms [57]. To mitigate fast phase diﬀusion on the op-
+tical transition due to high-frequency noise of the local
+oscillator (LO) laser [58, 59], we develop a new method
+that replaces conventional Ramsey spectroscopy with a
+
+(∝f −2) [59]. Furthermore, while conventional Rabi spec-
+troscopy measures population imbalance, which necessi-
+tates side-of-fringe operation, GPS measures phase and
+exhibits maximal sensitivity on resonance - an optimal
+condition for feedback. This fact allows us to also in-
+
+tegrate GPS with a resonant rotary echo [60, 61], which
+refocuses the inhomogeneities in light-atom coupling [62],
+and facilitates implementation of composite pulse se-
+quences.
+To characterize the metrological gain available to sta-
+bilize a noisy LO laser, we leverage the multi-level struc-
+ture of 171Yb by performing a diﬀerential measurement
+on two clock transitions in a single ensemble. The dif-
+ferential phase imprinted on a squeezed probe state is
+ampliﬁed by a time-reversal protocol [17, 50, 53], leading
+to a metrological gain of 2.4(7) dB below the SQL (4.0(8)
+dB when subtracting the residual laser noise), the ﬁrst
+such demonstration in a scalable neutral atom system
+with global entangling interactions.
+Our experiments are performed with an ensemble of
+N = 2.2(4) × 102 laser-cooled 171Yb atoms that are
+trapped in a two-dimensional optical lattice inside a high-
+ﬁnesse optical cavity (Fig. 1a). We initialize the atoms
+in the |↑⟩≡|1S0, mI = + 1
+
+2⟩state, and rotate them into
+a coherent superposition of |↑⟩and |↓⟩≡|1S0, mI = −1
+
+2⟩
+states with a resonant RF driving ﬁeld. Optical phase
+encoding involves back-and-forth transfer of the |↑⟩state
+or |↓⟩state to one of the {|c↑⟩≡|3P0, mI = + 1
+
+(rad)
+
+2⟩, |c↓⟩≡
+|3P0, mI = −1
+
+2⟩} clock states (Fig. 1b), and is achieved
+with a clock laser referenced to a commercial rack-
+mounted ultra-low-expansion (ULE) cavity. In this pro-
+cess, a near-resonant Rabi pulse drives the optical-qubit
+state around the (Ω, 0, ∆) axis to traverse a closed trajec-
+tory on the Bloch sphere (Fig. 1c), where Ωand ∆stand
+for the resonant Rabi frequency and the laser detuning,
+respectively. The state of an atom evolves according to
+
+h
+|↓⟩+ e−i ∆
+
+2 τ  
+a↑(τ) |↑⟩+ ac↓(τ) |c↓⟩
+i
+, (1)
+
+|ψ(τ)⟩=
+1
+√
+
+and by the end of a single cyclic evolution (τ ×
+√
+
+Ω2 + ∆2 = 2π), the coupled ground state |↑⟩recovers
+its initial population (ac↓≈0), acquiring a detuning-
+dependent geometric phase
+
+2 τ = −π
+
+1 +
+∆
+√
+
+
+,
+(2)
+
+ϕ = −π −∆
+
+Ω2 + ∆2
+
+known as the Aharonov-Anandan phase [21], whose value
+corresponds to half the area enclosed by the trajectory
+(see Methods).
+The global phase of the optical qubit
+{|↑⟩, |c↓⟩} thus translates to the relative phase between
+the |↑⟩and |↓⟩states, and is mapped with an RF rotation
+into a population diﬀerence between |↑⟩and |↓⟩, that
+is measured via the cavity (see Methods). Overall, the
+clock laser detuning from the atomic transition ∆is thus
+measured via the accumulated global phase ϕ.
+The above sequence can be performed with unentan-
+gled coherent spin states (CSSs) or with spin squeezed
+states.
+To generate spin squeezing, we adopt the cav-
+ity feedback method [57]. In essence, we tune the cavity
+mode to resonance with the |↑⟩→|e⟩≡|3P1, mF = + 3
+
+the intra-cavity photon number. This leads to a spin-
+imbalance-dependent light shift captured by the OAT
+Hamiltonian [57]:
+
+ˆH = χ ˆS2
+z.
+(3)
+
+Here, ˆSz is a collective spin operator, summed over the
+spins of all the atoms, while χ denotes the squeezing
+strength. This all-to-all interaction shears the noise dis-
+tribution of the initial CSS into that of a spin-squeezed
+state, as shown by the Wigner quasi-probability distribu-
+tions in Fig. 1d. To realize a process that is tolerant to
+detection noise and can work with oversqueezed states,
+we implement eﬀective time-reversal (unsqueezing) by
+ﬂipping the sign of the entangling light detuning and of
+
+2⟩
+transition, and send an oﬀ-resonant entangling light pulse
+through the cavity. The atoms in the |↑⟩state disper-
+sively shift the cavity resonance, which in turn alters
+
+the Hamiltonian Eq. 3 [53]. The squeezing-unsqueezing
+sequence converts a small optical phase shift ∆ϕ into a
+shift along Sz that is ampliﬁed into a larger shift along
+the orthogonal quadrature (Sy), thereby achieving phase
+sensitivity below the SQL.
+We start by benchmarking our new GPS method on
+the optical clock transition.
+To this end, we initialize
+the atoms in a CSS polarized along the Sx-axis of the
+ground-state Bloch sphere, {|↑⟩, |↓⟩}, and drive a cyclic
+evolution between |↑⟩and |c↓⟩using two consecutive π-
+rotations with relative phase α. In the near-resonant case
+(∆≪Ω), the |↑⟩state acquires a geometric phase ∆ϕ
+given by ∆ϕ = α + π(1 + ∆/Ω). (For ∆= 0 and α = 0
+this is just the minus sign that a spin- 1
+
+2 consisting of
+states {|↑⟩, |c↓⟩} acquires upon a 2π Rabi rotation.) The
+phase ∆ϕ is reﬂected in the measured normalized spin
+operator Sy/S, which oscillates as α is varied from 0 to
+2π. The top two datasets in Fig. 2a illustrate the depen-
+dence of Sy/S on α for both resonant (gray points) and
+oﬀ-resonant (red points) driving, which are related by a
+phase oﬀset ∆ϕ, from which the laser detuning can be in-
+ferred. As we vary the laser detuning, we observe a linear
+relationship of the ﬁtted phase shifts shown in Fig. 2b,
+in good agreement with the theoretical expectation (solid
+lines). This linear frequency discriminant is a fundamen-
+tal ingredient of locking the clock laser to the atoms, and
+can be made steeper by extending the interrogation time
+either through lowering the Rabi frequency or driving a
+repeated cyclic evolution with m > 1.
+Extending the
+sequence to m cycles multiplies the resulting phase and
+detuning sensitivity by a factor m, as showcased by the
+bottom two datasets in Fig. 2a (for m = 2). Our theo-
+retical analysis presented in the Supplement [59] reveals
+that a single-cycle sequence is preferred for dc measure-
+ments, while a multi-cycle sequence can enhance the ac
+signal sensitivity at particular frequencies.
+Single-shot estimation of laser frequency requires max-
+imizing the slope |dSy/d∆| around ∆= 0, which is
+reached at α ∈{0, π} and α ∈{0, π
+
+ably suppressed when using rotary echo. As shown in
+Fig. 3a (red points), we observe a robust refocusing over
+hundreds of milliseconds, constrained by the lifetime of
+the clock state of T = 0.25(2)s due to photon scattering
+from the trapping light.
+We now turn to a measurement of the atomic clock
+phase via GPS. To measure the intrinsic atomic phase
+stability without being overwhelmed by LO laser noise,
+we apply our GPS method sequentially on both the
+|↑⟩→|c↓⟩and |↓⟩→|c↑⟩transitions, starting from a
+CSS in the {|↑⟩, |↓⟩} manifold polarized along the Sx
+axis (see the pulse sequence above Fig.
+3b).
+We re-
+peat this over multiple cycles for both the Rabi (α = 0)
+and the rotary echo (α = π) sequences and map the
+resulting ground-state Bloch vector lengths, |⟨S⟩|, to dis-
+play contrast loss. As illustrated in Fig. 3b, the rotary
+echo maintains the contrast at the level of ∼81% for at
+least m = 5 cycles (red points), proving negligible prop-
+agation of the inhomogeneities in light-atom coupling to
+the geometric phases. In stark comparison, the Rabi se-
+quence features fast contrast decay (gray points). These
+results illustrate that rotary-echo GPS can be extended
+to multi-cycle composite sequences of long total probing
+times even in the presence of inhomogeneous broadening
+of the atom-LO coupling.
+Equipped
+with
+a
+robust
+optical
+phase
+encoding
+
+2 , π, 3π
+
+2 } for sequences
+with m = 1 and m = 2, respectively. While the α = 0
+case is simply a Rabi oscillation, the α = π realizes a ro-
+tary echo [60], conventionally applied in solid-state spin
+systems for extending the coherence time of the drive. In
+our system, rotary echo ensures a better |↑⟩state popula-
+tion recovery in the presence of inhomogeneous broaden-
+ing in the atomic cloud, maintaining high signal contrast
+and enabling near-perfect time-reversal.
+The eﬀectiveness of the rotary echo sequence in our
+setup is explored in Fig. 3. We ﬁrst obtain a simple res-
+onant Rabi sequence benchmark by initializing the sys-
+tem in the |↑⟩state and driving the atoms through the
+|↑⟩→|c↓⟩→|↑⟩transition. The gray points in Fig. 3a
+show the optical Rabi oscillation at Ω/(2π) = 1.8 kHz,
+decaying over the timescale of a few milliseconds. This
+damping can be attributed to the ﬁnite temperature of
+the atomic ensemble, which populates multiple motional
+states of the transverse lattice, leading to inhomogeneous
+coupling to the clock laser [62]. The dephasing is remark-
+
+(see Methods). These two transitions are separated by a
+frequency diﬀerence of ∆↑↓= 2π × 25.3 kHz, allowing us
+to work with Rabi frequency of Ω= 2π×4.55 kHz with no
+transition cross-talk (see Methods). In order to minimize
+the interval between the pulses on the two transitions, we
+adopt an interleaved interrogation (see the pulse diagram
+above Fig. 4b-d).
+We next characterize the signal enhancement due to
+entanglement. The red points in Fig. 4b compare the
+signal Sy/S of the time reversal sequence with entangled
+states to the reference signal for the unentangled CSS
+(gray points) as we sweep the relative optical phase α.
+We observe an increased slope of −2.5(1) near α = 0
+in the time-reversal sequence, resulting in a 8.0(3) dB in-
+crease in the signal power, compared to the perfect unen-
+tangled sequence. We also note that time reversal ampli-
+ﬁes the signal power by 10.2(4) dB compared to the CSS
+reference sequence without squeezing, which features a
+reduced slope of 0.77(1).
+To verify that the observed quantum ampliﬁcation of-
+fers phase sensitivity below the SQL, we also evaluate
+the spin noise in Sy at the end of the sequence. Figure
+4c (4d) shows the histogram of Sy/S (Sz/S) measured
+in presence (absence) of squeezing-unsqueezing dynam-
+ics around Sy/S = 0 (Sz/S = 0). The CSS noise fea-
+tures a normalized variance of 1.1(2), consistent with the
+SQL (see Methods). In contrast, the normalized variance
+measured after the quantum ampliﬁcation of 3.6(5) visi-
+
+and detection scheme,
+we proceed to demonstrate
+entanglement-enhanced operation of the GPS protocol
+below the SQL. We set the entangling pulse detunings
+to ∆(+)
+e
+/(2π) = 8.33 MHz and ∆(−)
+e
+/(2π) = −7.28 MHz,
+respectively, for the squeezing and unsqueezing dynamics
+within the ground-state manifold, {|↑⟩, |↓⟩} [53]. These
+parameters were chosen to mitigate the eﬀect of ﬂuctua-
+tions in the total atom number, considering the contribu-
+tion of the |↓⟩→|3P1, mF = + 1
+
+2⟩transition to the OAT
+dynamics (see [59]).
+
+We prepare a squeezed state whose Sy variance is en-
+larged by a factor of 23(4) compared to the quantum
+projection noise of the CSS (Fig. 4a). During the eﬀec-
+tive time-reversed dynamics, this variance is reduced as
+we increase the duration τ (−) of the second (unsqueez-
+ing) pulse. We obtain a minimal normalized variance of
+3.5(7) for τ (−) = 0.29 × τ (+). This variance exceeds the
+ideal value of 1, mainly due to deleterious eﬀect of the
+residual entanglement between the atomic spin and the
+light leaving the cavity [57] (see [59]).
+
+Having completed the time-reversal calibration step,
+we lower the entangling light intensity by 40% to the
+level for which the metrological gain is expected to peak.
+In order to reduce the impact of clock laser noise, we
+resort to a sequential diﬀerential phase measurement [4,
+6, 7, 64–66] by implementing two identical rotary-echo
+GPS sequences on |↑⟩→|c↓⟩and |↓⟩→|c↑⟩transitions
+
+In conclusion, we have demonstrated the ﬁrst-ever
+quantum ampliﬁcation of the phase encoded on an optical
+clock transition, and directly observed sensitivity below
+the SQL. We have achieved this while developing a new
+spectrosopic method that utilizes the concepts of holo-
+nomic quantum gates [19, 20], measuring the frequency-
+dependent global phase of the two-level clock system with
+reference to a third level. Importantly, this has allowed
+us to apply, for the ﬁrst time, entanglement-enhanced
+metrology to Rabi-type spectroscopy.
+(Entanglement-
+enhanced measurement of the Rabi drive amplitude has
+been demonstrated in Ref.
+[40].)
+We have also iden-
+tiﬁed the rotary echo in Rabi spectroscopy as a prac-
+tical tool to suppress inhomogeneous broadening, en-
+abling composite precision spectroscopy. In the future,
+we anticipate achieving further increased metrological
+gain by employing non-Gaussian probe states involving
+more atoms. Based on our previous work [53], the im-
+provements should follow the Heisenberg scaling.
+The
+phase ampliﬁcation technique on the clock transition can
+also be extended to multiple ensembles, opening new av-
+enues for quantum-enhanced multiplexed optical lattice
+clocks [7], optical clock networks [67], multi-parameter
+estimation [68], distributed sensing techniques [69] and
+protocols free from the gain-bandwidth trade-oﬀ[24]. We
+also expect our method of diﬀerential measurement to be
+readily applicable to the search for new physics, such as
+Lorentz symmetry violation [70].
+
+bly exceeds its benchmark counterpart of 2.5(4). This is
+explained by the ampliﬁcation of the residual laser noise
+in the sequential sequence at the level of 10% of the SQL.
+Finally, based on the measured slope and spin noise,
+we infer a directly measured metrological gain of G =
+(∂ϕSy)2/[2S(∆Sy)2] = 2.4(7) dB below the SQL and
+4.0(8) dB with the laser noise subtracted.
+We stress
+that because our measurement realizes a comparison of
+two optical frequencies, the characterized level of perfor-
+mance of 4.0(8) dB directly translates to the improved
+measurement precision of the frequency of the clock LO
+laser relative to a single clock transition (see Fig.
+2).
+Our experiment constitutes another direct measurement
+of sub-SQL phase sensitivity on an optical clock transi-
+tion, following the prior demonstration using spin squeez-
+ing mapping [43] and Rydberg-generated GHZ states of
+4 atoms [12].
+However, we highlight that the method
+demonstrated here oﬀers superior scalability to much
+larger systems, owing to the intrinsically all-to-all charac-
+ter of the entangling interaction. For the current experi-
+mental cycle time of 5 s, we infer a frequency instability
+of 2.0×10−13/√τ for the diﬀerential phase measurement.
+Promising routes to further improvement include imple-
+menting a GPS sequence with lower Rabi frequency to
+extend the phase interrogation time, reducing the dead
+time through reusing the atoms multiple times after cav-
+ity non-destructive measurement, and improving the LO
+performance itself.
+
+G. Jacob, O. Krieglsteiner, V. Podlesnic, M. Meth,
+V. Negnevitsky, M. Stadler, B. H¨ofer, C. W¨achter,
+K. Lakhmanskiy, R. Blatt, P. Schindler,
+and T. Monz,
+PRX Quantum 2, 020343 (2021).
+[11] D. Leibfried, E. Knill, S. Seidelin, J. Britton, R. B.
+Blakestad, J. Chiaverini, D. B. Hume, W. M. Itano,
+J. D. Jost, C. Langer, R. Ozeri, R. Reichle,
+and D. J.
+Wineland, Nature 438, 639 (2005).
+[12] A. Cao, W. J. Eckner, T. Lukin Yelin, A. W. Young,
+S. Jandura, L. Yan, K. Kim, G. Pupillo, J. Ye, N. Dark-
+wah Oppong,
+and A. M. Kaufman, Nature 634, 315
+(2024).
+[13] M. Kitagawa and M. Ueda, Phys. Rev. A 47, 5138 (1993).
+[14] B. Yurke, S. L. McCall, and J. R. Klauder, Phys. Rev.
+A 33, 4033 (1986).
+[15] D. J. Wineland, J. J. Bollinger, W. M. Itano, and D. J.
+Heinzen, Phys. Rev. A 50, 67 (1994).
+[16] J. J. . Bollinger, W. M. Itano, D. J. Wineland, and D. J.
+Heinzen, Phys. Rev. A 54, R4649 (1996).
+[17] E. Davis, G. Bentsen, and M. Schleier-Smith, Phys. Rev.
+Lett. 116, 053601 (2016).
+[18] F. Fr¨owis, P. Sekatski,
+and W. D¨ur, Phys. Rev. Lett.
+116, 090801 (2016).
+[19] B. B. Zhou, P. C. Jerger, V. O. Shkolnikov, F. J. Here-
+mans, G. Burkard,
+and D. D. Awschalom, Phys. Rev.
+Lett. 119, 140503 (2017).
+[20] E. Sj¨oqvist, Physics Letters A 380, 65 (2016).
+[21] Y. Aharonov and J. Anandan, Phys. Rev. Lett. 58, 1593
+(1987).
+
+[1] A. D. Ludlow, M. M. Boyd, J. Ye, E. Peik,
+and P. O.
+Schmidt, Rev. Mod. Phys. 87, 637 (2015).
+[2] I. Ushijima, M. Takamoto, M. Das, T. Ohkubo,
+and
+H. Katori, Nature Photonics 9, 185 (2015).
+[3] E. Oelker, R. B. Hutson, C. J. Kennedy, L. Sonder-
+house, T. Bothwell, A. Goban, D. Kedar, C. Sanner,
+J. M. Robinson, G. E. Marti, D. G. Matei, T. Legero,
+M. Giunta, R. Holzwarth, F. Riehle, U. Sterr, and J. Ye,
+Nature Photonics 13, 714 (2019).
+[4] M. Schioppo, R. C. Brown, W. F. McGrew, N. Hinkley,
+R. J. Fasano, K. Beloy, T. H. Yoon, G. Milani, D. Ni-
+colodi, J. A. Sherman, N. B. Phillips, C. W. Oates, and
+A. D. Ludlow, Nature Photonics 11, 48 (2017).
+[5] J. Li, X.-Y. Cui, Z.-P. Jia, D.-Q. Kong, H.-W. Yu, X.-
+Q. Zhu, X.-Y. Liu, D.-Z. Wang, X. Zhang, X.-Y. Huang,
+M.-Y. Zhu, Y.-M. Yang, Y. Hu, X.-P. Liu, X.-M. Zhai,
+P. Liu, X. Jiang, P. Xu, H.-N. Dai, Y.-A. Chen,
+and
+J.-W. Pan, Metrologia 61, 015006 (2024).
+[6] J. M. Robinson, M. Miklos, Y. M. Tso, C. J. Kennedy,
+T. Bothwell, D. Kedar, J. K. Thompson,
+and J. Ye,
+Nature Physics 20, 208 (2024).
+[7] X. Zheng, J. Dolde, V. Lochab, B. N. Merriman, H. Li,
+and S. Kolkowitz, Nature 602, 425 (2022).
+[8] L. Pezz`e, A. Smerzi, M. K. Oberthaler, R. Schmied, and
+P. Treutlein, Rev. Mod. Phys. 90, 035005 (2018).
+[9] T. Monz, P. Schindler, J. T. Barreiro, M. Chwalla,
+D. Nigg, W. A. Coish, M. Harlander, W. H¨ansel, M. Hen-
+nrich, and R. Blatt, Phys. Rev. Lett. 106, 130506 (2011).
+[10] I. Pogorelov, T. Feldker, C. D. Marciniak, L. Postler,
+
+ani, K. Lange, J. Peise, M. Gersemann, B. Meyer-Hoppe,
+S. Abend, N. Gaaloul, C. Schubert, D. Schlippert, L. San-
+tos, E. Rasel,
+and C. Klempt, Phys. Rev. Lett. 127,
+140402 (2021).
+[42] G. P. Greve, C. Luo, B. Wu, and J. K. Thompson, Na-
+ture 610, 472 (2022).
+[43] E. Pedrozo-Pe˜naﬁel, S. Colombo, C. Shu, A. F. Adiy-
+atullin, Z. Li, E. Mendez, B. Braverman, A. Kawasaki,
+D. Akamatsu, Y. Xiao, and V. Vuleti´c, Nature 588, 414
+(2020).
+[44] R. J. Sewell, M. Koschorreck, M. Napolitano, B. Dubost,
+N. Behbood, and M. W. Mitchell, Phys. Rev. Lett. 109,
+253605 (2012).
+[45] W. Muessel, H. Strobel, D. Linnemann, D. B. Hume, and
+M. K. Oberthaler, Phys. Rev. Lett. 113, 103004 (2014).
+[46] C. Cassens, B. Meyer-Hoppe, E. Rasel, and C. Klempt,
+Phys. Rev. X 15, 011029 (2025).
+[47] I. Kruse, K. Lange, J. Peise, B. L¨ucke, L. Pezz`e, J. Arlt,
+W. Ertmer, C. Lisdat, L. Santos, A. Smerzi,
+and
+C. Klempt, Phys. Rev. Lett. 117, 143004 (2016).
+[48] J. Appel, P. J. Windpassinger, D. Oblak, U. B. Hoﬀ,
+N. Kjærgaard,
+and E. S. Polzik, Proceedings of
+the National Academy of Sciences 106, 10960 (2009),
+https://www.pnas.org/doi/pdf/10.1073/pnas.0901550106.
+[49] S. P. Nolan, S. S. Szigeti, and S. A. Haine, Phys. Rev.
+Lett. 119, 193601 (2017).
+[50] O.
+Hosten,
+R.
+Krishnakumar,
+N.
+J.
+Engelsen,
+and
+M.
+A.
+Kasevich,
+Science
+352,
+1552
+(2016),
+https://www.science.org/doi/pdf/10.1126/science.aaf3397.
+[51] D. Linnemann, H. Strobel, W. Muessel, J. Schulz, R. J.
+Lewis-Swan, K. V. Kheruntsyan, and M. K. Oberthaler,
+Phys. Rev. Lett. 117, 013001 (2016).
+[52] K.
+A.
+Gilmore,
+M.
+Aﬀolter,
+R.
+J.
+Lewis-
+Swan,
+D.
+Barberena,
+E.
+Jordan,
+A.
+M.
+Rey,
+and
+J.
+J.
+Bollinger,
+Science
+373,
+673
+(2021),
+https://www.science.org/doi/pdf/10.1126/science.abi5226.
+[53] S. Colombo, E. Pedrozo-Pe˜naﬁel, A. F. Adiyatullin, Z. Li,
+E. Mendez, C. Shu, and V. Vuleti´c, Nature Physics 18,
+925 (2022).
+[54] Q. Liu, L.-N. Wu, J.-H. Cao, T.-W. Mao, X.-W. Li, S.-F.
+Guo, M. K. Tey,
+and L. You, Nature Physics 18, 167
+(2022).
+[55] S. S. Szigeti, R. J. Lewis-Swan, and S. A. Haine, Phys.
+Rev. Lett. 118, 150401 (2017).
+[56] M. H. Schleier-Smith, I. D. Leroux, and V. Vuleti´c, Phys.
+Rev. A 81, 021804 (R) (2010).
+[57] B.
+Braverman,
+A.
+Kawasaki,
+E.
+Pedrozo-Pe˜naﬁel,
+S. Colombo, C. Shu, Z. Li, E. Mendez, M. Yamoah,
+L. Salvi, D. Akamatsu, Y. Xiao, and V. Vuleti´c, Phys.
+Rev. Lett. 122, 223203 (2019).
+[58] M. Bishof, X. Zhang, M. J. Martin,
+and J. Ye, Phys.
+Rev. Lett. 111, 093604 (2013).
+[59] Supplementary materials.
+[60] I. Solomon, Phys. Rev. Lett. 2, 301 (1959).
+[61] L. Yan, S. Lannig, W. R. Milner, M. N. Frankel, B. Lewis,
+D. Lee, K. Kim,
+and J. Ye, “A high-power clock laser
+spectrally tailored for high-ﬁdelity quantum state engi-
+neering,” (2025), arXiv:2501.09343 [physics.atom-ph].
+[62] S. Blatt, J. W. Thomsen, G. K. Campbell, A. D. Ludlow,
+M. D. Swallows, M. J. Martin, M. M. Boyd, and J. Ye,
+Phys. Rev. A 80, 052703 (2009).
+[63] Z. Zhou, S. C. Carrasco, C. Sanner, V. S. Malinovsky,
+and R. Folman, Science Advances 11, eadr6893 (2025),
+https://www.science.org/doi/pdf/10.1126/sciadv.adr6893.
+
+[22] R. Kaubruegger, D. V. Vasilyev, M. Schulte, K. Ham-
+merer, and P. Zoller, Phys. Rev. X 11, 041045 (2021).
+[23] T. G. Thurtell and A. Miyake, Phys. Rev. Res. 6, 023179
+(2024).
+[24] Q. Liu, M. Xue, M. Radzihovsky, X. Li, D. V. Vasilyev,
+L.-N. Wu, and V. Vuleti´c, Phys. Rev. Lett. 135, 040801
+(2025).
+[25] C. D. Marciniak, T. Feldker, I. Pogorelov, R. Kaubrueg-
+ger, D. V. Vasilyev, R. van Bijnen, P. Schindler, P. Zoller,
+R. Blatt, and T. Monz, Nature 603, 604 (2022).
+[26] J. Grotti, S. Koller, S. Vogt, S. H¨afner, U. Sterr, C. Lis-
+dat, H. Denker, C. Voigt, L. Timmen, A. Rolland, F. N.
+Baynes, H. S. Margolis, M. Zampaolo, P. Thoumany,
+M. Pizzocaro, B. Rauf, F. Bregolin, A. Tampellini,
+P. Barbieri, M. Zucco, G. A. Costanzo, C. Clivati,
+F. Levi, and D. Calonico, Nature Physics 14, 437 (2018).
+[27] T. E. Mehlst¨aubler,
+G. Grosche,
+C. Lisdat,
+P. O.
+Schmidt, and H. Denker, Reports on Progress in Physics
+81, 064401 (2018).
+[28] T. Bothwell, C. J. Kennedy, A. Aeppli, D. Kedar, J. M.
+Robinson, E. Oelker, A. Staron, and J. Ye, Nature 602,
+420 (2022).
+[29] M. S. Safronova, D. Budker, D. DeMille, D. F. J. Kimball,
+A. Derevianko, and C. W. Clark, Rev. Mod. Phys. 90,
+025008 (2018).
+[30] S. Kolkowitz, I. Pikovski, N. Langellier, M. D. Lukin,
+R. L. Walsworth,
+and J. Ye, Phys. Rev. D 94, 124043
+(2016).
+[31] C. Sanner, N. Huntemann, R. Lange, C. Tamm, E. Peik,
+M. S. Safronova,
+and S. G. Porsev, Nature 567, 204
+(2019).
+[32] P. Wcis lo, P. Ablewski, K. Beloy, S. Bilicki, M. Bober,
+R.
+Brown,
+R.
+Fasano,
+R.
+Ciury lo,
+H.
+Hachisu,
+T.
+Ido,
+J.
+Lodewyck,
+A.
+Ludlow,
+W.
+McGrew,
+P. Morzy´nski, D. Nicolodi, M. Schioppo, M. Sekido,
+R. L. Targat, P. Wolf, X. Zhang, B. Zjawin,
+and
+M. Zawada, Science Advances 4, eaau4869 (2018),
+https://www.science.org/doi/pdf/10.1126/sciadv.aau4869.
+[33] C. Song,
+K. Xu,
+H. Li,
+Y.-R. Zhang,
+X. Zhang,
+W.
+Liu,
+Q.
+Guo,
+Z.
+Wang,
+W.
+Ren,
+J.
+Hao,
+H.
+Feng,
+H.
+Fan,
+D.
+Zheng,
+D.-W.
+Wang,
+H. Wang,
+and S.-Y. Zhu, Science 365, 574 (2019),
+https://www.science.org/doi/pdf/10.1126/science.aay0600.
+[34] A. Omran,
+H. Levine,
+A. Keesling,
+G. Semeghini,
+T. T. Wang,
+S. Ebadi,
+H. Bernien,
+A. S. Zibrov,
+H. Pichler, S. Choi, J. Cui, M. Rossignolo, P. Rembold,
+S. Montangero, T. Calarco, M. Endres, M. Greiner,
+V. Vuleti´c,
+and M. D. Lukin, Science 365, 570 (2019),
+https://www.science.org/doi/pdf/10.1126/science.aax9743.
+[35] R. Finkelstein, R. B.-S. Tsai, X. Sun, P. Scholl, S. Di-
+rekci, T. Gefen, J. Choi, A. L. Shaw,
+and M. Endres,
+Nature 634, 321 (2024).
+[36] C. Gross, T. Zibold, E. Nicklas, J. Est`eve,
+and M. K.
+Oberthaler, Nature 464, 1165 (2010).
+[37] M. F. Riedel, P. B¨ohi, Y. Li, T. W. H¨ansch, A. Sinatra,
+and P. Treutlein, Nature 464, 1170 (2010).
+[38] C. D. Hamley, C. S. Gerving, T. M. Hoang, E. M. Book-
+jans, and M. S. Chapman, Nature Physics 8, 305 (2012).
+[39] O. Hosten, N. J. Engelsen, R. Krishnakumar, and M. A.
+Kasevich, Nature 529, 505 (2016).
+[40] H. Bao, J. Duan, S. Jin, X. Lu, P. Li, W. Qu, M. Wang,
+I. Novikova, E. E. Mikhailov, K.-F. Zhao, K. Mølmer,
+H. Shen, and Y. Xiao, Nature 581, 159 (2020).
+[41] F. Anders, A. Idel, P. Feldmann, D. Bondarenko, S. Lori-
+
+[64] M. A. Norcia, A. W. Young, W. J. Eckner, E. Oelker,
+J. Ye,
+and A. M. Kaufman, Science 366, 93 (2019),
+https://www.science.org/doi/pdf/10.1126/science.aay0644.
+[65] M. Takamoto, T. Takano,
+and H. Katori, Nature Pho-
+tonics 5, 288 (2011).
+[66] T. L. Nicholson, M. J. Martin, J. R. Williams, B. J.
+Bloom, M. Bishof, M. D. Swallows, S. L. Campbell, and
+J. Ye, Phys. Rev. Lett. 109, 230801 (2012).
+[67] F. Riehle, Nature Photonics 11, 25 (2017).
+[68] Y. Li, L. Joosten, Y. Baamara, P. Colciaghi, A. Sinatra,
+P. Treutlein,
+and T. Zibold, arXiv:2504.08677
+(2025),
+2504.08677 [quant-ph].
+[69] B. K. Malia, Y. Wu, J. Mart´ınez-Rinc´on,
+and M. A.
+Kasevich, Nature 612, 661 (2022).
+[70] V. A. Dzuba,
+V. V. Flambaum,
+M. S. Safronova,
+S. G. Porsev, T. Pruttivarasin, M. A. Hohensee,
+and
+H. H¨aﬀner, Nature Physics 12, 465 (2016).
+[71] B. Koczor, R. Zeier, and S. J. Glaser, Phys. Rev. A 102,
+062421 (2020).
+
+Cavity measurement of the ground state populations
+
+We extract the |↑⟩population from the vacuum Rabi
+splitting of the cavity mode, as in Ref. [53].
+Repeat-
+ing this measurement four times, with RF π-rotations
+in between, gives access to both the |↑⟩and |↓⟩popu-
+lations, and allows for the parameter-agnostic read-out
+of Sz, insensitive to the atom loss [57]. The measure-
+ment resolution is limited by Raman scattering on the
+|↓⟩→|3P1, mF = + 1
+
+2⟩transition, which introduces noise
+in Sz during cavity transmission probing [57]. This sets
+the limit of 8−9 dB for the maximal amount of resolvable
+spin squeezing. The quantum ampliﬁcation protocol can
+reach higher metrological gains, regardless of this limit
+[17, 53].
+
+Phase control of the clock laser
+
+METHODS
+
+Controlling the relative phase of subsequent optical π-
+rotations, α, involves phase shifts of the RF control signal
+sent to a double pass acousto-optic modulator (AOM),
+and introduces technical dead times of 10 µs over which
+the optical qubit evolves freely. This is negligibly short
+compared to the timescales of the π-rotations (∼100−400
+µs).
+
+State dynamics during interrogation
+
+Working in the rotating frame of reference, where the
+Hamiltonian of the clock laser drive takes the following
+form,
+
+H = ∆|c↓⟩⟨c↓| + Ω
+
+2 (|c↓⟩⟨↑| + |↑⟩⟨c↓|) ,
+(4)
+
+Clock drift cancellation
+
+we ﬁnd the evolution of the initial
+1
+√
+
+2 (|↓⟩+ |↑⟩) state to
+follow eq. 1, with:
+
+The clock laser frequency drifts together with the
+length of the ultra-low-expansion reference cavity at the
+constant rate of 0.1 Hz/s. We remove this drift with a
+double pass AOM fed with the control RF signal that
+is mixed with a slow ramp at the −0.1 Hz/s rate. We
+restart the ramp and reset the clock frequency to the
+atomic transition every 30 minutes.
+
+a↑(τ) = cos
+ωτ
+
+
++ i sin
+ωτ
+
+ ∆
+
+ω
+
+ω ,
+(5)
+
+ Ω
+
+ac↓(τ) = −i sin
+ωτ
+
+where ω =
+√
+
+Ω2 + ∆2 represents the generalized Rabi
+frequency. At τ = 2π/ω, when the optical qubit under-
+goes a cyclic evolution, ac↓= 0 and a↑= −1, and the
+information about the detuning, ∆, is fully contained in
+the global phase of the optical qubit (eq. 2).
+Note, that the phase is deﬁned modulo 2π, which re-
+moves the ambiguity in choosing the encircled area on
+the Bloch sphere that is identiﬁed with twice the global
+phase.
+In the experiment, we set τ = 2π/Ωand for ∆̸= 0
+the evolution is only approximately cyclic.
+However,
+the resulting corrections scale as (∆/Ω)2 and aﬀect the
+ground state superposition along the population axis
+(Sz), whereas the accessed signal is imprinted along the
+phase axis (Sy).
+
+Calibration of cavity cooperativity
+
+We calibrate the cavity cooperativity on the |↑⟩→|e⟩
+transition, η, using the method from refs. [53, 57]. This
+entails measuring the variances in ηSz for diﬀerent ηN,
+with η = const and N – the atom number – varied
+through the use of diﬀerent atom loading times.
+The
+red points in Fig. 5 represent the variances of binned
+datasets, corrected for the measurement resolution ef-
+fects. The slope of the ﬁtted line, η/4, reveals η = 3.2(2).
+
+Diﬀerential phase measurement
+
+Plots of the Wigner quasi-probability distributions
+
+To characterize the metrological gain in the quantum-
+ampliﬁed GPS, we employ a diﬀerential phase measure-
+ment which relies on driving cyclic evolution on both the
+|↑⟩→|c↓⟩and |↓⟩→|c↑⟩clock transitions. Immediately
+
+The plots from Fig. 1 were prepared for illustrative
+purposes using the tools developed in ref. [71].
+
+quency, or phase, with a resolution beyond the SQL, but
+the directly observed noise is not the atomic sub-SQL
+noise, but the laser frequency deviation relative to the
+atoms that one attempts to correct. The entangled state
+of the atoms then allows one to correct the laser phase or
+frequency with a higher resolution than obtainable with
+an atomic coherent state.
+Our diﬀerential measurement constitutes a direct com-
+parison of two stable optical frequencies and provides a
+workaround to experimentally demonstrate sub-SQL per-
+formance of the atomic ensembles, removing the laser fre-
+quency noise. The multi-shot statistics from Fig. 4 thus
+reliably characterize the metrological performance of a
+single-shot laser-atom frequency comparison.
+
+after this double interrogation, the atomic state takes the
+following form:
+
+2
+
+eiϕ↓|↓⟩+ eiϕ↑|↑⟩
+
+.
+(6)
+
+|ψ⟩=
+1
+√
+
+The imprinted phases, ϕ↑and ϕ↓, follow the Eq. 2 with
+transition-speciﬁc laser detunings, ∆↑→c↓and ∆↓→c↑, re-
+spectively.
+Between the two interrogations, the clock
+laser frequency is stepped by a precisely calibrated tran-
+sition frequency diﬀerence, ∆↑↓= 2π × 25.33 kHz, such
+that the phases ϕ↑and ϕ↓are mostly dictated by the
+nearly-common-mode clock laser noise. Since the tem-
+poral separation between the two interrogation steps is
+kept to the shortest allowed by the Rabi frequency of
+Ω= 2π ×4.2 kHz, the phases ϕ↑and ϕ↓are strongly cor-
+related, and the relative phase, ϕ↑−ϕ↓, becomes insensi-
+tive to the shot-to-shot clock laser noise. Nevertheless, it
+retains sensitivity to the residual laser noise arising from
+non-simultaneity of the pulses on distinct transitions, as
+well as all the eﬀects that would alter the |↑⟩→|c↓⟩and
+|↓⟩→|c↑⟩transition frequencies diﬀerently.
+
+Clock transition cross-talk under the laser drive
+
+We assess the level of crosstalk between the |↑⟩→|c↓⟩
+and |↓⟩→|c↑⟩transitions under the laser drive resonant
+with the former, and conditions close to those of Fig. 4.
+For the measured transition frequency diﬀerence, ∆↑↓=
+2π ×25.33 kHz, and Rabi frequency of Ω= 2π ×4.2 kHz,
+the crosstalk is expected to be negligibly low.
+We perform the Rabi and rotary echo sequences fol-
+lowing initialization to the |↑⟩and |↓⟩states and monitor
+their subsequent population dynamics (see Fig. 6). We
+observe no |↓⟩population change in both sequences across
+a single resonant oscillation period.
+In hypothetical scenarios with larger Rabi frequencies,
+or smaller transition splittings, preventing |↓⟩population
+errors can be achieved by tuning the Rabi frequency to
+satisfy the condition
+
+Relation between diﬀerential measurement and the
+laser-atom comparison
+
+An actual clock operation entails a read-out of the laser
+frequency relative to the (more stable) atomic frequency
+at a suﬃciently long atom-laser interrogation time to pre-
+cisely measure the laser frequency, as also done in the
+present work (see Fig. 2). However, such measurement
+cannot directly prove operation below the SQL (short of
+having a second, more stable clock system to compare to,
+or reverting to near-zero interrogation time) because in
+the comparison of atomic and laser phases one is simply
+observing shot-to-shot laser frequency ﬂuctuations.
+This is true of any sub-SQL clock: The atom-laser
+clock system uses the atoms to measure the laser fre-
+
+Ω=
+∆↑↓
+√
+
+n2 −1
+(7)
+
+for even n.
+
+Contrast loss
+
+To further verify the coherence preservation in the
+ground state manifold after quantum-ampliﬁed GPS, we
+perform RF π-rotations around the Sy cos θ −Sx sin θ
+axis, and measure Sz/S as a function of the angle θ. The
+scan depicted in Fig. 8a corresponds to the CSS reference
+sequence from Fig. 4, whereas the one in Fig. 8b to the
+quantum-ampliﬁed sequence from Fig. 4. The squeezing-
+unsqueezing dynamics during the quantum-ampliﬁed se-
+quence lowers the contrast from 88(1)% to 69(2)% due
+to single-particle dephasing from Rayleigh scattering of
+the entangling photons into free space (see [59]).
+
+Acknowledgments:
+We thank Guoqing Wang, Shai
+Tsesses and David Spierings for fruitful discussions. This
+work was supported in part by ONR (grant number
+N00014-23-1-2577 and DURIP N00014-22-1-2304), the
+Center for Ultracold Atoms, an NSF funded Frontier
+Center (grant number PHY-2317134), the NSF Quantum
+Leap Challenge Institute Award OMA (grant number
+2016244), and DARPA (grant number HR00112420357).
+Support is also acknowledged from the U.S. Department
+of Energy, Oﬃce of Science, National Quantum Informa-
+tion Science Research Centers, Quantum Systems Accel-
+erator.
+
+Ground-state benchmarks of metrological gain
+
+For benchmarking purposes, we study the ampliﬁca-
+tion and spin noise in the absence of the optical phase
+encoding. The eﬀect of the optically encoded phase, α,
+is mimicked with the composite RF rotation, as outlined
+in the pulse diagram above Fig. 7a.
+Using the same parameters of the entangling light as
+in the experiments behind the Fig.
+4b-d, that is, the
+same detunings and detected entangling photon numbers
+(55(7) squeezing and 21(5) unsqueezing photons, trans-
+mitted through the cavity and collected with ∼8% eﬃ-
+ciency), we observe a slope of −3.1(2) in the phase am-
+pliﬁcation measurement (see the red points in Fig. 7a).
+The signal power is ampliﬁed by 11.0(6) dB compared to
+the CSS reference (the gray points in Fig. 7a), consistent
+with the value from the main text within error bars.
+Figures 7b and 7c present the spin noise measured in
+the time-reversal and CSS reference sequences under the
+same conditions. The normalized variance in the time-
+reversal sequence equals 2.5(4), and, notably, it is lower
+than that from Fig. 4c as the probe state is not exposed
+to the laser noise. This dataset allows us to benchmark
+the metrological gain with the laser noise subtracted.
+The metrological gain in the ground-state manifold is
+found as G = 5.8(9) dB.
+
+Author contributions L.Z., Q.L. and G.V. carried out
+the experimental setup upgrades, with help from E.P.-P.,
+whereas M.R. upgraded the control software. L.Z., Q.L.,
+G.V. and M.R. performed the experiments, simulations
+and data analysis. Z.L. and S.C. helped with the simu-
+lations. V.V. conceived and supervised the experiment.
+L.Z., Q.L. and V.V. wrote the manuscript. All authors
+discussed the experiment implementation and results and
+contributed to the manuscript.
+
+Competing interests The authors declare no compet-
+ing interests.
+
+Data availability The datasets generated as part of the
+current study are available from the corresponding au-
+thors upon reasonable request.
+
+Code availability The codes used for the analysis in-
+cluded in the current study are available from the corre-
+sponding authors upon reasonable request.
+
+a
+b
+
+c
+d
+
+e
+f
+
+NOISE SENSITIVITY OF SELECTED SPECTROSCOPIC SEQUENCES
+
+Phase response functions in time domain
+
+Ramsey Spectroscopy
+
+Calculation of the phase response function for the Ramsey-type spectroscopic signal is performed most conveniently
+in the Schr¨odinger picture, starting from:
+
+Z ∞
+
+⟨δSy⟩τ = 1
+
+2 sin(ϕ(τ) −ϕ(0)) = 1
+
+×ϕ(t) + O(ϕ2),
+(1)
+
+−∞
+dt [δ(t −τ) −δ(t)]
+|
+{z
+}
+rϕ(t)
+
+where δ(t) = ˙Θ(t) represents a Dirac function. The time-domain phase response, rϕ(t), of the Ramsey sequence is
+plotted in Fig. 1a.
+
+Global Phase Spectroscopy
+
+To ﬁnd the GPS phase response we use the Kubo formula [1] from linear response theory and investigate the eﬀect
+of the phase noise on resonant signal:
+
+⟨δSy⟩τ = −i
+Z τ
+
+0
+dt ⟨ψI(0)| [Sy,I(τ), δHI(t)] |ψI(0)⟩.
+(2)
+
+The operators involved are expressed in the interaction picture:
+
+δHI(t) = eiH0tδH(t)e−iH0t
+
+Sy,I(t) = eiH0tSye−iH0t
+(3)
+
+with the corresponding Schr¨odinger picture Hamiltonians identiﬁed as [2]:
+
+H0 = Ω
+
+2 σ(c)
+x
+
+
+eiϕ(t) −1
+
+
+
+e−iϕ(t) −1
+
+
+δH(t) = Ω
+
+σ(c)
++ + Ω
+
+σ(c)
+−,
+(4)
+
+|
+{z
+}
+ϵ(t)
+
+|
+{z
+}
+ϵ∗(t)
+
+within the frame co-rotating with the average laser frequency. Here the superscript ‘(c)’ refers to operators deﬁned
+on a clock transition (|↑⟩→|c↓⟩), as opposed to the Sy operator, which is deﬁned in the {|↑⟩, |↓⟩} basis.
+We are interested in response after m cyclic evolutions between the ground and clock manifolds, that is, after the
+time τ = m × 2π/Ω. Under this condition, we have Sy,I(τ) = (−1)mSy. Besides, we ﬁnd:
+
+δHI(t) =
+
+ϵ cos2 Ωt
+
+
+σ(c)
++
+
+2 −ϵ∗sin2 Ωt
+
+
+σ(c)
+−
+
++
+
+ϵ∗cos2 Ωt
+
+2 −ϵ sin2 Ωt
+
+(5)
+
++i sin Ωt
+
+2 cos Ωt
+
+2 (ϵ∗−ϵ)σ(c)
+z
+
+The top two lines of eq. 5 vanish when substituted in eq. 2, leaving us with:
+
+Z τ
+
+⟨δSy⟩τ = −(−1)m i
+
+0
+dt sin(Ωt)(ϵ∗−ϵ)
+
+= −(−1)m
+Z τ
+
+0
+dt Ω
+
+4 sin(Ωt) × ϕ(t) + O(ϕ2)
+
+(6)
+
+= −(−1)m
+Z +∞
+
+−∞
+dt Ω
+
+×ϕ(t) + O(ϕ2),
+
+4 sin(Ωt)[Θ(t) −Θ(t −τ)]
+|
+{z
+}
+rϕ(t)
+
+where Θ(t) represents a Heaviside step function. Figures 1b and 1d display the phase responses for GPS with m = 1
+and m = 8 cyclic evolutions, respectively.
+
+Rabi Spectroscopy
+
+To implement a standard Rabi spectroscopy in our setup, one would initialize the atoms in the |ψ(0)⟩= |↑⟩state,
+and measure the |↑⟩population after τ = π
+
+Ωof continuous drive with Rabi vector ω = (Ω, 0, ∆) for ∆≈0.76 × Ω.
+The Kubo formula from which the eﬀect of laser noise on spectroscopic signal can be calculated is thus:
+
+⟨δ(|↑⟩⟨↑|)⟩τ = −i
+Z τ
+
+0
+dt ⟨ψI(0)| [|↑⟩⟨↑|I (τ), δHI(t)] |ψI(0)⟩,
+(7)
+
+and the transformation to the interaction picture uses:
+
+H0 = 1
+
+2ω · σ,
+(8)
+
+with σ = (σx, σy, σz) and the superscripts ‘c’ dropped, as the qubit in such a scenario is unambiguously deﬁned on the
+optical transition. The Hamiltonian describing the noise (δH(t) = ϵ(t) · σ) from the bottom line of eq. 4 transforms
+to:
+
+δHI(t) = (ϵ · σ) cos(ωt) + ϵ · (ˆω × σ)
+|
+{z
+}
+(ϵ×ˆω)·σ
+
+sin(ωt) + (ϵ · ˆω)(ˆω · σ)(1 −cos ωt)
+|
+{z
+}
+O(ϕ2)
+
+,
+(9)
+
+with ω =
+√
+
+Ω2 + ∆2 and ˆω = ω/ω. Since we’re interested only in the linear response to the noise, we can ignore the
+ﬁnal term of Eq. 9.
+
+Similarly:
+
+
+
+
+
+|↑⟩⟨↑|I (τ) = 1
+
+21 −1
+
+.
+(10)
+
+(ˆz · σ) cos(ωτ) + ˆz · (ˆω × σ)
+|
+{z
+}
+(ˆz×ˆω)·σ
+
+sin(ωτ) + (ˆz · ˆω)(ˆω · σ)(1 −cos ωτ)
+
+Because [a · σ, b · σ] = 2i(a × b) · σ, to ﬁnd the commutator of the operators from Eq. 9 and Eq. 10 one needs to
+calculate six diﬀerent cross products of classical vectors. However, because of the initial state in Eq. 7, only the cross
+products with non-zero z-component will contribute to the result (and only their z-components will). The relevant
+z-components of all the cross products are calculated below:
+
+[(ˆz × ˆω) × ϵ]z = −(ϵ · ˆω) = −Ω
+
+ω ϵx(t)
+
+[(ˆz × ˆω) × (ϵ × ˆω)]z = −(ˆz · (ˆω × ϵ))(ˆω · ˆz) = −Ω∆
+
+ω2 ϵy(t)
+
+(11)
+
+[ˆω × ϵ]z = (ˆω × ϵ) · ˆz = Ω
+
+ω ϵy(t)
+
+[ˆω × (ϵ × ˆω)]z = −(ˆω · ϵ)(ˆω · ˆz) = −Ω∆
+
+ω2 ϵx(t)
+
+We can further neglect ϵx(t) terms, as they are, to the lowest order, quadratic in ϕ(t), while ϵy(t) ≈−Ω
+
+2 ϕ(t). This
+results in:
+
+⟨δ(|↑⟩⟨↑|)⟩τ = −
+Z τ
+
+n
+sin(ωt) sin
+
+π ω
+
+
+−cos(ωt)
+h
+1 −cos
+
+π ω
+
+io
+× ϕ(t) + O(ϕ2)
+
+0
+dt Ω2∆
+
+2ω2
+
+Ω
+
+Ω
+
+= −
+Z ∞
+
+
+sin
+
+ωt −πω
+
+
+[Θ(t) −Θ(t −τ)]
+|
+{z
+}
+rϕ(t)
+
+ω2 sin
+πω
+
+−∞
+dt Ω2∆
+
+×ϕ(t) + O(ϕ2)
+(12)
+
+2Ω
+
+2Ω
+
+and ﬁnally we set ∆= 0.76 × Ω, to maximize the DC sensitivity. The phase response function of Rabi sequence in
+time domain is plotted in Fig. 1d.
+
+Contribution of the laser noise to spectroscopic signal
+
+The phase response functions, rϕ(t), were deﬁned in analogy to ref. [2]. Keeping with the formalism of ref. [2], we
+ﬁnd the contribution of the laser noise to a single-shot, single-atom spectroscopic signal:
+
+⟨δSy⟩2τ =
+Z ∞
+
+−∞
+df Sϕ(f)|Rϕ(f)|2
+
+
+
+−∞
+df Sν(f)
+
+Rϕ(f)
+
+=
+Z ∞
+
+,
+(13)
+
+f
+
+|
+{z
+}
+|Rν(f)|2
+
+where bar over the variance represents averaging over noise realizations and Sϕ(f) (Sν(f)) is a double-sided power
+spectral density of the laser phase (frequency) noise, whereas Rϕ(f) is a Fourier transform of rϕ(t).
+The phase
+sensitivity function, Rϕ(f), together with the frequency sensitivity function, Rν(f) = Rϕ(f)/f, thus establish transfer
+functions between the laser noise spectrum and the noise on spectroscopic signal.
+The sensitivity functions for
+considered spectroscopic sequences are plotted in Fig. 1e-f.
+
+Discussion
+
+In a spectroscopic task relevant to the operation of an optical lattice clock, one is concerned with a DC response
+to the laser frequency noise (i.e. in a precise measurement of detuning from the atomic resonance, ∆). Figure 1f
+shows that of all the considered sequences with ﬁxed interrogation time, τ, Ramsey spectroscopy features the highest
+sensitivity at low frequencies, and is thus a preferred choice for an ideal LO laser. The Rabi spectroscopy and GPS
+
+both have a ∼3 dB lower sensitivity in that range. However, current optical LOs still suﬀer from AC phase and
+frequency noise. For high levels of the AC noise, Rabi spectroscopy and GPS are preferred, as they suppress it better
+than Ramsey spectroscopy (see Fig. 1e-f). In particular, the phase noise sensitivity, |Rϕ(f)|2, asymptotes to ∼f −2
+
+for Rabi spectroscopy and to ∼f −4 for GPS, while it stays as ∼f 0 for Ramsey spectroscopy. Besides, both the Rabi
+spectroscopy and the GPS are compatible with extremely low laser intensities, which reduce the systematic eﬀect of
+the light shift during the excitation [3].
+A general understanding of AC-sensitivity hierarchy between the sequences can be built based on the smoothness of
+time-domain phase responses [4]: the Ramsey response is highly singular (Fig. 1a), the Rabi response is not singular,
+but it is discontinuous (Fig. 1c), whereas the GPS response is continuous (Fig. 1b and Fig. 1d). Because of that, the
+sensitivity of GPS to AC noise is even lower than that of Rabi spectroscopy. We also note that extending the GPS
+to multiple cycles induces a band-pass sensitivity at a frequency commensurate with the inverse of a cycle time, and
+while useful for certain spectroscopic tasks [2], it may need to be avoided during the practical clock operation.
+
+MODEL OF THE CAVITY-MEDIATED OAT
+
+The microscopics
+
+We use the results of ref. [5] to predict the levels of shearing and dephasing during the cavity-mediated OAT. The
+expressions listed in this section factor in the contributions of the |↓⟩→|3P1, mF = + 1
+
+2⟩≡|e′⟩transition, detuned
+from the |↑⟩→|e⟩transition by ∆z = 2π × 22 MHz. Based on the Clebsh-Gordan coeﬃcients, the cooperativity for
+the |↓⟩→|e′⟩transition relates to that for the |↑⟩→|e⟩transition through η↓= η↑/3.
+In line with the ref. [5], we introduce non-dimensionalized variables:
+
+xa = 2∆e/Γ,
+xc = 2(∆e + δ)/κ,
+b = 2∆z/Γ
+(14)
+
+with κ and δ representing the cavity linewidth and the cavity detuning from the atomic transition, as well as Γ denoting
+the atomic transition linewidth.
+We also use a shorthand notation for the absorptive and dispersive Lorentzian
+lineshapes:
+
+La(x) =
+1
+1 + x2 ,
+Ld(x) = −
+x
+1 + x2 .
+(15)
+
+Transmission of the lossless, symmetric cavity in the considered scenario is a function of the atomic polarization:
+
+T0(Sz) =
+1
+[1 + ( N
+
+2 −Sz)η↓Ld(xa + b)]2 .
+
+2 −Sz)η↓La(xa + b)]2 + [xc + ( N
+
+2 + Sz)η↑La(xa) + ( N
+
+2 + Sz)η↑Ld(xa) + ( N
+
+(16)
+
+The light entering the cavity interacts with the atoms causing (to the lowest order) a constant phase shift and (to
+the next lowest order) the Sz-dependent phase shift, which gives rise to the OAT dynamics. The constant phase shift
+is refocused with a microwave π-rotation applied in the middle of the OAT step, and the resulting shearing strength,
+Q = Nχτ, is related to the microscopic parameters via:
+
+Q = −N
+π
+FT2
+× T0(Sz = 0) × [η↑Ld(xa) −η↓Ld(xa + b)]
+
+×
+  
+1 + N
+
+2 η↓La(xa + b)
+
+× (η↑La(xa) −η↓La(xa + b))
+
+2 η↑La(xa) + N
+
+(17)
+
+2 η↓Ld(xa + b)
+
+× (η↑Ld(xa) −η↓Ld(xa + b))
+
+× nγ
+tr.
+
++
+ 
+xc + N
+
+2 η↑Ld(xa) + N
+
+Here, F stands for the cavity ﬁnesse, T2 represents the transmission of the output cavity mirror, and nγ
+tr. denotes
+the number of photons transmitted through the cavity throughout the entire OAT step of duration τ. Note that
+the transmitted photon number is related to the detected photon number via nγ
+tr. = nγ
+det./ϵ, where ϵ = 0.08 is the
+detection eﬃciency.
+Rayleigh scattering of the photons which enter the cavity causes single-particle dephasing that manifests as an
+overall contrast loss:
+
+c = exp(−nγ
+sc./N).
+(18)
+
+The number of Rayleigh-scattered photons relates to the number of transmitted photons via:
+
+nγ
+sc.
+nγ
+tr.
+= N × π
+
+F × 1
+
+T2
+× [η↑La(xa) + η↓La(xa + b)]
+(19)
+
+Besides the single-particle dephasing, the atoms experience a collective dephasing due to weak measurements of the
+atomic state performed by the environment to which the photons exit. This results in a non-unitary broadening of
+the variance of Sy, given by var(Sy) ≈S
+
+2 (1 + F), where:
+
+F = N
+
+1 + T1
+
+
+× T0(Sz = 0) ×
+
+[η↑La(xa) −η↓La(xa + b)]2 + [η↑Ld(xa) −η↓Ld(xa + b)]2
+
+× nγ
+tr. (20)
+
+T2R2 + nγ
+sc.
+nγ
+tr.
+
+Here, T1 represents the transmission coeﬃcient of the input mirror, and the R2 (≈1) represents the reﬂection
+coeﬃcient of the output mirror. We ﬁnd our experimental benchmark of F to be consistent with eq. 20 within a
+factor of 2.
+Figure 2 illustrates Q, F and nγ
+sc. from the equations 17, 19 and 20 plotted for a range of entangling light detunings,
+∆e, and a single transmitted photon (i.e. nγ
+tr. = 1). The underlying model parameters are summarized in the table I.
+
+Atom number (N)
+208
+Zeeman splitting of 3P1, F = 3/2 (∆z)
+2π × 22 MHz
+Atomic linewidth (Γ)
+2π × 184 kHz
+Cavity cooperativities (η↑and η↓)
+3.2 and 3.2/3
+Cavity linewidth (κ)
+2π × 796 kHz
+Cavity ﬁnesse (F)
+7540
+Cavity detuning (δ)
+2π × 0 kHz
+Transmission of the input cavity mirror (T1)
+30 ppm
+Transmission of the output cavity mirror + loss (T2)
+803 ppm
+Detection eﬃciency (ϵ)
+8%
+
+TABLE I. The OAT model parameters.
+
+Spin dynamics
+
+To combine the above eﬀects into the models of signal and noise, we use the analytical expressions derived in ref.
+[6]. The ampliﬁcation factor in SATIN is found as:
+
+2
+c(−) 
+c(+)2
+e−F (−)/2N 
+1 + e−2F (+)/N
+sin
+
+Q(−)/N
+
+cosN−2 
+Q(−)/N
+
+,
+(21)
+
+M = −N −1
+
+with superscripts ‘(+)’ and ‘(−)’ marking the quantities relevant to the squeezing and unsqueezing OAT steps,
+respectively (c.f. eq. 17, 18 and 20). Note that in the limit of weak dephasing and weak shearing one recovers M ≈Q.
+The expression is also compatible with the strong shearing regime, in which the ampliﬁcation decays as the Wigner
+distribution is wrapped around the Bloch sphere (Q ∼
+√
+
+N).
+The dynamics away from the linear ampliﬁcation regime (that is, for encoded phases beyond the dynamic range)
+are simulated numerically.
+The Sy-variance following the two OAT steps is given by:
+
+(
+
+
+c(+)c(−)2
+"
+
+!#)
+
+1 −e−2(F (+)+F (−))/N cosN−2
+ 
+2
+ 
+Q(+) + Q(−)
+
+var(Sy) = N
+
+1 + N −1
+
+,
+(22)
+
+N
+
+and the overall metrological gain follows:
+
+G = M 2 ×
+N/4
+var(Sy).
+(23)
+
+Optimal choice of experimental parameters
+
+We pick the laser detunings, ∆(+,−)
+e
+, and the transmitted photon numbers, nγ,(+,−)
+tr.
+, for both OAT steps in a way
+that maximizes the metrological gain, G, subject to two constraints:
+
+Q(+) + Q(−) = 0
+
+Q(+)
+
+!
+
+= 0.
+(24)
+
+nγ,(+)
+in.
++ Q(−)
+
+d
+dN
+
+nγ,(−)
+in.
+
+The ﬁrst constraint is that of a time reversal. The second constraint minimizes the sensitivity of the SATIN to atom
+number ﬂuctuations, for the ﬁxed input photon numbers, nγ,(+,−)
+in.
+.
+
+[1] R. Kubo, Journal of the Physical Society of Japan 12, 570 (1957), https://doi.org/10.1143/JPSJ.12.570.
+[2] M. Bishof, X. Zhang, M. J. Martin, and J. Ye, Phys. Rev. Lett. 111, 093604 (2013).
+[3] A. D. Ludlow, M. M. Boyd, J. Ye, E. Peik, and P. O. Schmidt, Rev. Mod. Phys. 87, 637 (2015).
+[4] B. Fang, N. Mielec, D. Savoie, M. Altorio, A. Landragin, and R. Geiger, New Journal of Physics 20, 023020 (2018).
+[5] Z. Li, B. Braverman, S. Colombo, C. Shu, A. Kawasaki, A. F. Adiyatullin, E. Pedrozo-Pe˜naﬁel, E. Mendez, and V. Vuleti´c,
+PRX Quantum 3, 020308 (2022).
+[6] M. Schulte, V. J. Mart´ınez-Lahuerta, M. S. Scharnagl, and K. Hammerer, Quantum 4, 268 (2020).
