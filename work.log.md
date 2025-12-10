@@ -1,5 +1,7 @@
 ## currently
-extract the metadata from paper for each captions
+play with 2 papers, one with many quantum circuits and one without,
+do the text processing and figure classifier test.
+then scale it up.
 
 ## next
 1. based on the caption, semantic understanding 
@@ -11,3 +13,7 @@ if yes, keep it other wise skip it.
 3. try to figure out with text in paper, what kind of problem it solve, what kind of quantum gates it involves
 
 4. integrate with vision methods to recognize the quantum gates and methods in the figure.
+
+
+## done
+* extract the metadata from paper for each captions
