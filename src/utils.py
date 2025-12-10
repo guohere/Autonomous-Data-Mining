@@ -83,40 +83,45 @@ def load_arxiv_papers(file_path):
         return []
     
 def download_arxiv_paper(arxiv_id: str, save_folder: str = "downloaded_pdfs") -> str:
-    clean_id = arxiv_id.replace("arXiv:", "").strip()
+    # 1. Clean the ID
+    clean_id = arxiv_id.replace("arXiv:", "").replace("arxiv:", "").strip()
+    
+    # 2. Setup paths
     pdf_url = f"https://arxiv.org/pdf/{clean_id}.pdf"
-    if not os.path.exists(save_folder): os.makedirs(save_folder)
+    if not os.path.exists(save_folder): 
+        os.makedirs(save_folder)
+    
     save_path = os.path.join(save_folder, f"{clean_id}.pdf")
     
+    # 3. Check Cache (Must be > 10KB to be a valid paper)
     if os.path.exists(save_path) and os.path.getsize(save_path) > 10000:
-        # print(f"[Cache] Found {arxiv_id}")
         return save_path
-    # --- CRITICAL FIX: IDENTIFY YOURSELF ---
+
+    # 4. Headers to avoid 403
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36",
     }
-    # ---------------------------------------
 
     try:
         response = requests.get(pdf_url, headers=headers, timeout=30)
         
-        # Check if we got blocked
         if response.status_code == 403:
-            print(f"[BLOCKED] ArXiv refused connection for {arxiv_id}. Wait a while.")
+            print(f"[BLOCKED] ArXiv refused connection for {clean_id}.")
             return None
             
         if response.status_code == 200:
+            # --- THE ULTIMATE CHECK ---
+            # Real PDFs always start with %PDF. HTML starts with <html or <!DOCTYPE
+            if not response.content.startswith(b"%PDF"):
+                print(f"[Error] Downloaded content is NOT a PDF (likely HTML). Skipping.")
+                return None
+            # --------------------------
+
             with open(save_path, "wb") as f:
                 f.write(response.content)
             
-            # Double check we didn't download a tiny error file
-            if os.path.getsize(save_path) < 10000:
-                print(f"[Error] Downloaded file too small (likely HTML error). Deleting.")
-                os.remove(save_path)
-                return None
-                
-            print(f"[Download] Success: {arxiv_id}")
-            time.sleep(3) # Nice wait inside the downloader too
+            print(f"[Download] Success: {clean_id}")
+            time.sleep(3) 
             return save_path
             
     except Exception as e:
