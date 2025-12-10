@@ -94,7 +94,8 @@ def download_arxiv_paper(arxiv_id: str, save_folder: str = "downloaded_pdfs") ->
     save_path = os.path.join(save_folder, f"{clean_id}.pdf")
     
     # 3. Check Cache (Must be > 10KB to be a valid paper)
-    if os.path.exists(save_path) and os.path.getsize(save_path) > 10000:
+    if os.path.exists(save_path) and os.path.getsize(save_path) > 20000:
+        print(f"[Cache] Found local file for {clean_id}. Skipping download.")
         return save_path
 
     # 4. Headers to avoid 403
