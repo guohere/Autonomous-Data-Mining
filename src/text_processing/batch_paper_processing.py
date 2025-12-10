@@ -88,8 +88,9 @@ def main():
                 parser = QuantumPaperParser(pdf_path, paper_id, kb_engine)
                 
                 # C. Extract Metadata & Filter
-                raw_metadata, _ = parser.extract_metadata()
-                
+                raw_metadata, clean_text = parser.extract_metadata()
+                pbar.write(f"   [DEBUG] Paper {paper_id}: Found {len(raw_metadata)} figures. Text length: {len(clean_text)} chars")
+
                 final_metadata = []
                 for item in raw_metadata:
                     caption = item.get('caption_text', '')

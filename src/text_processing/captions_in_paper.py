@@ -21,7 +21,7 @@ ARXIV_PAPERS = load_arxiv_papers("paper_list_63.txt")
     
     # Or use manual list for testing:
     # :20  21:40 41:60
-ARXIV_PAPERS = ARXIV_PAPERS[0:1]
+ARXIV_PAPERS = ARXIV_PAPERS[1:2]
 
 # ==========================================
 # MAIN EXECUTION
