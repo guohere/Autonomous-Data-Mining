@@ -19,6 +19,7 @@ sys.path.append(parent_dir)
 # 4. Project root is ".../NLP" (One level up from src)
 project_root = os.path.dirname(parent_dir)
 
+from ai_judge import CircuitJudge
 from utils import QuantumPaperParser, load_arxiv_papers, download_arxiv_paper
 from quantum_analysis import QuantumKnowledgeBase
 
@@ -46,6 +47,7 @@ def main():
     # 1. Load the "Brain"
     print("[System] Initializing Hybrid AI Engine...")
     kb_engine = QuantumKnowledgeBase()
+    judge = CircuitJudge(threshold=0.30)
 
     # 2. Load Paper List
     if not os.path.exists(PAPER_LIST_FILE):
@@ -90,7 +92,9 @@ def main():
                 
                 final_metadata = []
                 for item in raw_metadata:
-                    if kb_engine.is_potential_circuit(item['caption_text']):
+                    caption = item.get('caption_text', '')
+                    
+                    if judge.is_circuit(caption):
                         final_metadata.append(item)
 
                 valid_circuit_count = len(final_metadata)
