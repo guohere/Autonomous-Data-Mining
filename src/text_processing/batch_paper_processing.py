@@ -93,11 +93,11 @@ def main():
                 final_metadata = []
                 for item in raw_metadata:
                     caption = item.get('caption_text', '')
-
+                    score = judge.model.encode(caption) # ... (pseudo code)
+                    print(f"CAPTION: {caption[:60]}... \nSCORE: {score:.4f}\n")
+                    
                     if judge.is_circuit(caption):
                                                 # Inside your processing loop
-                        score = judge.model.encode(caption) # ... (pseudo code)
-                        print(f"CAPTION: {caption[:60]}... \nSCORE: {score:.4f}\n")
                         final_metadata.append(item)
 
                 valid_circuit_count = len(final_metadata)
