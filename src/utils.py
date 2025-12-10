@@ -6,10 +6,30 @@ import requests
 import io
 from typing import List, Dict, Tuple
 from PIL import Image, ImageChops
-
+from quantum_analysis import QuantumKnowledgeBase
 # ==========================================
 # 1. HELPER FUNCTIONS
 # ==========================================
+QUANTUM_ALGORITHMS = {
+    "shor": "Shor's Algorithm (Factorization)",
+    "grover": "Grover's Algorithm (Search)",
+    "vqe": "Variational Quantum Eigensolver (VQE)",
+    "qaoa": "QAOA (Optimization)",
+    "deutsch": "Deutsch-Jozsa Algorithm",
+    "bernstein": "Bernstein-Vazirani Algorithm",
+    "qft": "Quantum Fourier Transform",
+    "qpe": "Quantum Phase Estimation",
+    "teleportation": "Quantum Teleportation",
+    "simon": "Simon's Algorithm",
+    "swap test": "Swap Test",
+    "adder": "Quantum Adder"
+}
+
+QUANTUM_GATES = [
+    "Hadamard", "CNOT", "CX", "Toffoli", "CCX", "Pauli-X", "Pauli-Y", "Pauli-Z", 
+    "Phase", "S gate", "T gate", "CZ", "SWAP", "Fredkin", "CSWAP", 
+    "Rotation", "RX", "RY", "RZ", "Measurement", "Measure"
+]
 
 def trim_whitespace(pil_image, padding=10):
     """Removes empty white borders from the image."""
@@ -87,9 +107,10 @@ def download_arxiv_paper(arxiv_id: str, save_folder: str = "downloaded_pdfs") ->
 
 class QuantumPaperParser:
     # UPDATED: Added arxiv_id here so we can save it later
-    def __init__(self, pdf_path: str, arxiv_id: str = "Unknown", base_output_folder: str = "extracted_data"):
+    def __init__(self, pdf_path: str, kb_engine: QuantumKnowledgeBase, arxiv_id: str = "Unknown", base_output_folder: str = "extracted_data"):
         self.pdf_path = pdf_path
         self.arxiv_id = arxiv_id  # Store the ID
+        self.kb = kb_engine
         self.filename = os.path.basename(pdf_path).replace(".pdf", "")
         self.output_folder = os.path.join(base_output_folder, self.filename)
         
@@ -100,7 +121,29 @@ class QuantumPaperParser:
 
         if not os.path.exists(self.output_folder):
             os.makedirs(self.output_folder)
-
+    
+    def extract_quantum_info(self, caption_text: str, description_list: List[str]) -> Dict:
+        """
+        Attempts to identify the algorithm and gates using simple keyword matching
+        against the caption and the referenced paragraph.
+        """
+        
+        # 1. Prepare the context (Caption is most important)
+        # We join descriptions, but limit length to avoid confusing the model with too much noise
+        context_text = caption_text + " " + " ".join(description_list)[:2000]
+        
+        # 2. Extract Gates (Regex based - Safe)
+        gates = self.kb.extract_gates(context_text)
+        
+        # 3. Predict Algorithm (Hybrid: Keyword + Semantic)
+        # We use the same context text to find the "Problem"
+        algo = self.kb.predict_algorithm(context_text)
+        
+        return {
+            "quantum_problem": algo,
+            "quantum_gates": gates
+        }
+    
     def extract_captions_list(self) -> List[Dict]:
         """Scans the document for captions and returns them as a list."""
         print(f"[Processing] Extracting Caption List for {self.filename}...")
@@ -183,6 +226,8 @@ class QuantumPaperParser:
                     # Search the main body text for references to this specific figure
                     descs, positions = self.find_text_references(full_clean_text, fig_number)
 
+                    quantum_info = self.extract_quantum_info(text, descs)
+
                     # --- BUILD DICTIONARY ---
                     meta = {
                         "arxiv_number": self.arxiv_id,
@@ -191,8 +236,8 @@ class QuantumPaperParser:
                         "caption_text": text,
                         
                         # The "Hard" parts (Placeholders for future AI step)
-                        "quantum_gates": [],    # To be filled by VLM
-                        "quantum_problem": "",  # To be filled by LLM
+                        "quantum_gates": quantum_info["quantum_gates"], 
+                        "quantum_problem": quantum_info["quantum_problem"],
                         
                         # The Text Analysis parts
                         "descriptions": descs,

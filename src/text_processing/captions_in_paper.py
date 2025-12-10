@@ -12,6 +12,7 @@ parent_dir = os.path.dirname(current_dir)
 sys.path.append(parent_dir)
 
 from utils import QuantumPaperParser, download_arxiv_paper, load_arxiv_papers
+from quantum_analysis import QuantumKnowledgeBase
 
 # ==========================================
 # CONFIGURATION
