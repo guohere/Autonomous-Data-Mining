@@ -33,15 +33,15 @@ CSV_OUTPUT_FILE = os.path.join(project_root, f"paper_list_counts_{EXAM_ID}.csv")
 START_INDEX = 0
 END_INDEX = 21  # Set to None to run all
 
-def update_csv_log(csv_path, paper_id, count):
+def update_csv_log(csv_path, paper_id, count, locations=""):
     """Appends the result to the CSV file immediately."""
     file_exists = os.path.isfile(csv_path)
     
     with open(csv_path, mode='a', newline='', encoding='utf-8') as f:
         writer = csv.writer(f)
         if not file_exists:
-            writer.writerow(["Arxiv ID", "Extracted Images"])
-        writer.writerow([paper_id, count])
+            writer.writerow(["Arxiv ID", "Extracted Images", "Circuit Locations"])
+        writer.writerow([paper_id, count, locations])
 
 def main():
     # 1. Load the "Brain"
@@ -89,21 +89,30 @@ def main():
                 
                 # C. Extract Metadata & Filter
                 raw_metadata, clean_text = parser.extract_metadata()
-                pbar.write(f"   [DEBUG] Paper {paper_id}: Found {len(raw_metadata)} figures. Text length: {len(clean_text)} chars")
 
                 final_metadata = []
+                location_tags = []
                 for item in raw_metadata:
                     caption = item.get('caption_text', '')
                     
                     if len(caption) < 10: 
                         continue
-
-                    if judge.is_circuit(caption):
+                    caption_emb = judge.model.encode(caption, convert_to_tensor=True)
+                    score_val = judge.util.cos_sim(judge.anchor_embedding, caption_emb).item()
+                    
+                    
+                    if score_val > judge.threshold:
                                                 # Inside your processing loop
+                        item['ai_score'] = round(score_val, 4)
                         final_metadata.append(item)
+                        page_num = item.get('page', '?')
+                        fig_num = item.get('figure_number', '?')
+                        tag = f"Pg{page_num}_Fig{fig_num}"
+                        location_tags.append(tag)
 
                 valid_circuit_count = len(final_metadata)
                 
+                locations_str = "; ".join(location_tags)
                 # D. Extract Images
                 parser.extract_figures() 
                 
@@ -120,7 +129,7 @@ def main():
                 valid_circuit_count = 0
 
             # F. Log to CSV
-            update_csv_log(CSV_OUTPUT_FILE, paper_id, valid_circuit_count)
+            update_csv_log(CSV_OUTPUT_FILE, paper_id, valid_circuit_count, locations_str)
             total_circuits_collected += valid_circuit_count
             
             # G. Check Stop Condition
