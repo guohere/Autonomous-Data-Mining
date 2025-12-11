@@ -135,7 +135,7 @@ def download_arxiv_paper(arxiv_id: str, save_folder: str = "downloaded_pdfs") ->
 
 class QuantumPaperParser:
     # UPDATED: Added arxiv_id here so we can save it later
-    def __init__(self, pdf_path: str, kb_engine: QuantumKnowledgeBase, arxiv_id: str = "Unknown", base_output_folder: str = "extracted_data"):
+    def __init__(self, pdf_path: str, arxiv_id, kb_engine, base_output_folder: str = "extracted_data"):
         self.pdf_path = pdf_path
         self.arxiv_id = arxiv_id  # Store the ID
         self.kb = kb_engine

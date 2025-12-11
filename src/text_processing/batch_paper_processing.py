@@ -31,7 +31,7 @@ CSV_OUTPUT_FILE = os.path.join(project_root, f"paper_list_counts_{EXAM_ID}.csv")
 
 # Batch Control (Process only a subset)
 START_INDEX = 0
-END_INDEX = 11  # Set to None to run all
+END_INDEX = 21  # Set to None to run all
 
 def update_csv_log(csv_path, paper_id, count):
     """Appends the result to the CSV file immediately."""
