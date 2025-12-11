@@ -104,7 +104,7 @@ def main():
                     pbar.write(f"[Debug] Image Map Keys: {debug_keys}") 
                 else:
                     pbar.write(f"[Debug] No images extracted for {paper_id}")
-                    
+
                 final_metadata = []
                 if len(clean_text) < 500:
                     pbar.write(f"[CRITICAL] {paper_id}: Text is empty/too short! ({len(clean_text)} chars). Download might be corrupt.")
@@ -134,7 +134,10 @@ def main():
                     if text_score > 0.15:
                         pbar.write(f"   [Check] Fig{fig_num} | Text Score: {text_score:.3f}")
 
-                    img_path = saved_figures_map.get(fig_num) if saved_figures_map else None
+                    lookup_key = str(fig_num).strip()
+                    img_path = saved_figures_map.get(lookup_key)
+                    
+                    pbar.write(f"----------> image path: {img_path}")
 
                     if img_path and os.path.exists(img_path):
                         # Ask the Vision Model
@@ -160,8 +163,10 @@ def main():
                         # Fallback: If image missing, rely strictly on text
                         if text_score > 0.30:
                             is_kept = True
-                        elif text_score > 0.15:
+                        else:
                             is_kept = False
+                            if text_score > 0.15:
+                                pbar.write(f"       -> [Rejected] Image missing & text score {text_score:.3f} too low (needs >0.45).")
 
                     # --- SAVE IF KEPT ---
                     if is_kept:
