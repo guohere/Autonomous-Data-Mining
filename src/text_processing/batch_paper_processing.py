@@ -89,15 +89,15 @@ def main():
                 
                 # C. Extract Metadata & Filter
                 raw_metadata, clean_text = parser.extract_metadata()
-                print(f"\n[CRITICAL DEBUG] The text inside the PDF is:\n'{clean_text}'\n")
                 pbar.write(f"   [DEBUG] Paper {paper_id}: Found {len(raw_metadata)} figures. Text length: {len(clean_text)} chars")
 
                 final_metadata = []
                 for item in raw_metadata:
                     caption = item.get('caption_text', '')
-                    score = judge.model.encode(caption) # ... (pseudo code)
-                    print(f"CAPTION: {caption[:60]}... \nSCORE: {score:.4f}\n")
                     
+                    if len(caption) < 10: 
+                        continue
+
                     if judge.is_circuit(caption):
                                                 # Inside your processing loop
                         final_metadata.append(item)

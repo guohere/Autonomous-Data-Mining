@@ -22,7 +22,7 @@ class CircuitJudge:
         
         # Calculate Cosine Similarity (0 to 1)
         score = util.cos_sim(self.anchor_embedding, caption_embedding).item()
-        
+        print(f"   [AI Judge] {score:.4f} | {caption[:60]}...")
         # Debug print to help you tune the threshold
         # print(f"   [Judge] Score: {score:.3f} | Caption: {caption[:30]}...")
         
