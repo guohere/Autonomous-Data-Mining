@@ -1,17 +1,29 @@
 import torch
 from transformers import Qwen2VLForConditionalGeneration, AutoProcessor
 from PIL import Image
+from transformers import BitsAndBytesConfig
 
 class VisionAgent:
     def __init__(self, model_path="Qwen/Qwen2-VL-2B-Instruct", device="cuda"):
-        print(f"[Vision] Loading {model_path} on {device}...")
-        self.device = device
-        # Load Model (Optimized for bfloat16 if your GPU supports it, else float16)
-        self.model = Qwen2VLForConditionalGeneration.from_pretrained(
-            model_path, torch_dtype=torch.bfloat16, device_map=device
+        print(f"[Vision] Loading {model_path} with 8-bit quantization...")
+        
+        # Define 8-bit configuration to save ~50% VRAM
+        quantization_config = BitsAndBytesConfig(
+            load_in_8bit=True,
+            bnb_4bit_compute_dtype=torch.float16
         )
-        self.processor = AutoProcessor.from_pretrained(model_path, min_pixels=256*28*28, max_pixels=1280*28*28)
 
+        self.device = device # Note: With device_map="auto", we don't manually .to(device) inputs usually
+        
+        # Load Model with Quantization
+        self.model = Qwen2VLForConditionalGeneration.from_pretrained(
+            model_path,
+            quantization_config=quantization_config,
+            device_map="auto"  # This automatically manages GPU memory
+        )
+        
+        self.processor = AutoProcessor.from_pretrained(model_path, min_pixels=256*28*28, max_pixels=1280*28*28)
+        print("[Vision] Model Loaded Successfully (8-bit mode).")
     def analyze_circuit(self, image_path, original_caption):
         """
         Returns a dict: { 'is_circuit': bool, 'confidence': float, 'description': str }
