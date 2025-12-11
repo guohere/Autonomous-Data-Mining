@@ -32,7 +32,7 @@ CSV_OUTPUT_FILE = os.path.join(project_root, f"paper_list_{EXAM_ID}_{TIMESTAMP}.
 
 # Batch Control
 START_INDEX = 0
-END_INDEX = 100  
+END_INDEX = 30  
 
 def update_csv_log(csv_path, paper_id, count, locations=""):
     """Appends the result to the CSV file with 3 columns."""
@@ -115,7 +115,9 @@ def main():
                     is_kept = False
                     
                     hybrid_score = text_score # Default to text score if vision fails
-                    
+                    if text_score > 0.15:
+                        pbar.write(f"   [Check] Fig{fig_num} | Text Score: {text_score:.3f}")
+
                     img_path = saved_figures_map.get(fig_num) if saved_figures_map else None
 
                     if img_path and os.path.exists(img_path):
@@ -126,7 +128,8 @@ def main():
                         # --- STEP 3: HYBRID DECISION ---
                         # 60% Text (Context) + 40% Vision (Reality)
                         hybrid_score = (text_score * 0.6) + (visual_score * 0.4)
-                        
+                        pbar.write(f"       -> Vision Analysis: {vision_res['analysis'][:50]}... (Score: {visual_score})")
+                        pbar.write(f"       -> Hybrid Score: {hybrid_score:.3f}")
                         if hybrid_score > 0.35:
                             is_kept = True
                             # Save the rich description!
@@ -141,6 +144,8 @@ def main():
                         # Fallback: If image missing, rely strictly on text
                         if text_score > 0.30:
                             is_kept = True
+                        elif text_score > 0.15:
+                             pbar.write(f"       -> [Skipped] No image found to verify, and text score {text_score:.3f} < 0.30")
 
                     # --- SAVE IF KEPT ---
                     if is_kept:

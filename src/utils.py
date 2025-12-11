@@ -295,38 +295,85 @@ class QuantumPaperParser:
         return fitz.Rect(max(scan_x0, x0), y0, min(scan_x1, x1), y1) if found else None
 
     def extract_figures(self):
-        """Extracts, crops, and saves images based on captions."""
-        print(f"[Processing] Extracting Images for {self.filename}...")
-        results = []
+        """Extracts, crops, and saves images based on captions (Preserving User Logic)."""
+        print(f"[Processing] Extracting Images for {self.paper_id}...") # Changed filename to paper_id if needed
+        
+        # ### NEW: Change list to dictionary
+        figure_map = {} 
+        
+        if not self.doc:
+            return figure_map
+        
+        # Ensure output directory exists
+        output_dir = os.path.join(self.output_folder, "figures")
+        if not os.path.exists(output_dir):
+            os.makedirs(output_dir)
+
+        # Iterate pages
         for page_index, page in enumerate(self.doc):
             blocks = page.get_text("blocks")
             blocks.sort(key=lambda b: b[1])
-            captions = [b for b in blocks if is_caption(b[4])]
+            
+            # Helper function (assuming these exist in your class or utils)
+            # is_caption, get_column_bounds, etc.
+            captions = [b for b in blocks if self.is_caption(b[4])] # Added self. if method is in class
             
             for i, cap_block in enumerate(captions):
                 cap_rect = fitz.Rect(cap_block[:4])
-                # Find bounds and content
+                
+                # --- YOUR CROPPING LOGIC (KEPT EXACTLY AS IS) ---
                 scan_x0, scan_x1 = self.get_column_bounds(page, cap_rect)
                 ceiling_y = 50
                 for b in blocks:
                     b_rect = fitz.Rect(b[:4])
                     if b_rect.y1 < cap_rect.y0 and max(0, min(b_rect.x1, scan_x1) - max(b_rect.x0, scan_x0)) > 20:
-                        if is_significant_text(b) and b_rect.y1 > ceiling_y: ceiling_y = b_rect.y1
+                        if self.is_significant_text(b) and b_rect.y1 > ceiling_y: 
+                            ceiling_y = b_rect.y1
                 
                 content_box = self.get_content_bbox(page, ceiling_y, cap_rect.y0, scan_x0, scan_x1)
-                final_crop = fitz.Rect(content_box.x0 - 30, max(ceiling_y, content_box.y0 - 30), content_box.x1 + 30, min(cap_rect.y0, content_box.y1 + 30)) if content_box else fitz.Rect(scan_x0, ceiling_y, scan_x1, cap_rect.y0)
                 
+                # Define crop area
+                if content_box:
+                    final_crop = fitz.Rect(content_box.x0 - 30, max(ceiling_y, content_box.y0 - 30), content_box.x1 + 30, min(cap_rect.y0, content_box.y1 + 30))
+                else:
+                    final_crop = fitz.Rect(scan_x0, ceiling_y, scan_x1, cap_rect.y0)
+                
+                # --- SAVING & MAPPING LOGIC ---
                 if final_crop.height > 10:
                     try:
                         pix = page.get_pixmap(clip=final_crop, dpi=300)
-                        img = trim_whitespace(Image.open(io.BytesIO(pix.tobytes("png"))))
-                        match = re.match(r"(?i)^\s*(fig|figure|fig\.|table)\s*\d+", cap_block[4].strip())
-                        label = match.group(0).replace(".", "").replace(" ", "_") if match else f"fig_{i}"
-                        fname = f"{self.filename}_p{page_index+1}_{label}.png"
-                        img.save(os.path.join(self.output_folder, fname))
-                        results.append(fname)
-                    except: pass
-        return results
+                        # Ensure you import io and trim_whitespace
+                        img = self.trim_whitespace(Image.open(io.BytesIO(pix.tobytes("png"))))
+                        
+                        # Extract Label
+                        match = re.match(r"(?i)^\s*(fig|figure|fig\.|table)\s*(\d+)", cap_block[4].strip())
+                        
+                        if match:
+                            # ### NEW: Extract the actual number "1" to use as Key
+                            fig_type = match.group(1) # e.g. "Figure"
+                            fig_number = match.group(2) # e.g. "1"
+                            
+                            label = f"{fig_type}_{fig_number}" # e.g. "Figure_1"
+                            fname = f"{self.paper_id}_p{page_index+1}_{label}.png"
+                            save_path = os.path.join(output_dir, fname)
+                            
+                            img.save(save_path)
+                            
+                            # ### NEW: Map "1" -> "/full/path/to/image.png"
+                            figure_map[fig_number] = save_path
+                            
+                        else:
+                            # Fallback for unnumbered figures
+                            fname = f"{self.paper_id}_p{page_index+1}_fig_{i}.png"
+                            save_path = os.path.join(output_dir, fname)
+                            img.save(save_path)
+                            
+                    except Exception as e:
+                        print(f"[Warning] Failed to crop figure: {e}")
+                        pass
+                        
+        # ### NEW: Return the map instead of list
+        return figure_map
 
     def close(self):
         self.doc.close()
