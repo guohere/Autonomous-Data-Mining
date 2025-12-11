@@ -98,6 +98,13 @@ def main():
                 # If you want to use vision, you must extract images FIRST
                 saved_figures_map = parser.extract_figures() 
                 
+                if saved_figures_map:
+                    # Print first 3 keys to check format (e.g., are they '1' or 'Fig1'?)
+                    debug_keys = list(saved_figures_map.keys())[:3] 
+                    pbar.write(f"[Debug] Image Map Keys: {debug_keys}") 
+                else:
+                    pbar.write(f"[Debug] No images extracted for {paper_id}")
+                    
                 final_metadata = []
                 if len(clean_text) < 500:
                     pbar.write(f"[CRITICAL] {paper_id}: Text is empty/too short! ({len(clean_text)} chars). Download might be corrupt.")
@@ -154,7 +161,7 @@ def main():
                         if text_score > 0.30:
                             is_kept = True
                         elif text_score > 0.15:
-                             pbar.write(f"       -> [Skipped] No image found to verify, and text score {text_score:.3f} < 0.30")
+                            is_kept = False
 
                     # --- SAVE IF KEPT ---
                     if is_kept:
@@ -164,7 +171,7 @@ def main():
                         }
                         final_metadata.append(item)
                         
-                        tag = f"Pg{item.get('page','?')}_Fig{fig_num}"
+                        tag = f"Pg{item.get('page_number','?')}_Fig{fig_num}"
                         location_tags.append(tag)
 
                 valid_circuit_count = len(final_metadata)
