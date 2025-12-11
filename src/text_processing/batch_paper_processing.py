@@ -5,7 +5,7 @@ import json
 import time
 import random
 from tqdm import tqdm  # The progress bar library
-
+from datetime import datetime
 # --- PATH SETUP ---
 # 1. current_dir is ".../src/text_processing"
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -25,9 +25,10 @@ from quantum_analysis import QuantumKnowledgeBase
 
 # --- CONFIGURATION ---
 EXAM_ID = "63"
+timestamp = datetime.now().strftime("%Y%m%d_%H%M")
 # Robust path joining
 PAPER_LIST_FILE = os.path.join(project_root, "paper_list_63.txt")
-CSV_OUTPUT_FILE = os.path.join(project_root, f"paper_list_counts_{EXAM_ID}.csv")
+CSV_OUTPUT_FILE = os.path.join(project_root, f"paper_list_{EXAM_ID}_{timestamp}.csv")
 
 # Batch Control (Process only a subset)
 START_INDEX = 0
