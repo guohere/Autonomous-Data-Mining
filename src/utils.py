@@ -82,9 +82,9 @@ def load_arxiv_papers(file_path):
         print(f"Error: The file '{file_path}' was not found.")
         return []
     
-def download_arxiv_paper(arxiv_id: str, save_folder: str = "downloaded_pdfs") -> str:
+def download_arxiv_paper(paper_id: str, save_folder: str = "downloaded_pdfs") -> str:
     # 1. Clean the ID
-    clean_id = arxiv_id.replace("arXiv:", "").replace("arxiv:", "").strip()
+    clean_id = paper_id.replace("arXiv:", "").replace("arxiv:", "").strip()
     
     # 2. Setup paths
     pdf_url = f"https://arxiv.org/pdf/{clean_id}.pdf"
@@ -134,10 +134,10 @@ def download_arxiv_paper(arxiv_id: str, save_folder: str = "downloaded_pdfs") ->
 # ==========================================
 
 class QuantumPaperParser:
-    # UPDATED: Added arxiv_id here so we can save it later
-    def __init__(self, pdf_path: str, arxiv_id, kb_engine, base_output_folder: str = "extracted_data"):
+    # UPDATED: Added paper_id here so we can save it later
+    def __init__(self, pdf_path: str, paper_id, kb_engine, base_output_folder: str = "extracted_data"):
         self.pdf_path = pdf_path
-        self.arxiv_id = arxiv_id  # Store the ID
+        self.paper_id = paper_id  # Store the ID
         self.kb = kb_engine
         self.filename = os.path.basename(pdf_path).replace(".pdf", "")
         self.output_folder = os.path.join(base_output_folder, self.filename)
@@ -258,7 +258,7 @@ class QuantumPaperParser:
 
                     # --- BUILD DICTIONARY ---
                     meta = {
-                        "arxiv_number": self.arxiv_id,
+                        "arxiv_number": self.paper_id,
                         "page_number": page_num + 1,
                         "figure_number": fig_number,
                         "caption_text": text,
