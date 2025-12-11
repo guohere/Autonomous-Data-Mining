@@ -4,13 +4,25 @@ do the text processing and figure classifier test.
 then scale it up.
 
 
-## ideas, to do
+after getting the vision scoring right now, 
+but i wanna use the digits to give a soft probability then weighted sum with text caption.
+
+
+## to do
+check the result samples and refine the threshold score.
+
+
+
+## ideas
 * data analysis
 * extract figures and descritive context of each captions in each paper
 analyse the similirity, semantic embedding map, visualization, topic category, distribution.
 how much relevant to quantum circuits and gates, algorithms and problems.
 these things will be helpful to decide the threshold for text classification for caption is relevant to circuit or not.
 and how much do we actually need vision language model?
+
+* threshold 
+
 
 
 ## next
