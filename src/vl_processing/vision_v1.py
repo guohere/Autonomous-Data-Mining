@@ -194,9 +194,6 @@ def main():
 
                         pbar.write(f"   [Saved] {filename}")
 
-                valid_circuit_count = len(final_metadata)
-                
-                
                 # E. Save JSON Dataset
                 if valid_circuit_count > 0:
                     save_dataset(global_dataset)

@@ -296,7 +296,7 @@ class QuantumPaperParser:
 
     def extract_figures(self):
         """Extracts, crops, and saves images based on captions (Preserving User Logic)."""
-        print(f"[Processing] Extracting Images for {self.paper_id}...") # Changed filename to paper_id if needed
+        print(f"[Processing] Extracting Images for {self.filename}...") # Changed filename to paper_id if needed
         
         # ### NEW: Change list to dictionary
         figure_map = {} 
@@ -354,7 +354,7 @@ class QuantumPaperParser:
                             fig_number = match.group(2) # e.g. "1"
                             
                             label = f"{fig_type}_{fig_number}" # e.g. "Figure_1"
-                            fname = f"{self.paper_id}_p{page_index+1}_{label}.png"
+                            fname = f"{self.filename}_p{page_index+1}_{label}.png"
                             save_path = os.path.join(output_dir, fname)
                             
                             img.save(save_path)
@@ -364,7 +364,7 @@ class QuantumPaperParser:
                             
                         else:
                             # Fallback for unnumbered figures
-                            fname = f"{self.paper_id}_p{page_index+1}_fig_{i}.png"
+                            fname = f"{self.filename}_p{page_index+1}_fig_{i}.png"
                             save_path = os.path.join(output_dir, fname)
                             img.save(save_path)
                             
