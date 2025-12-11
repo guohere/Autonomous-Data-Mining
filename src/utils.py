@@ -327,7 +327,7 @@ class QuantumPaperParser:
                 for b in blocks:
                     b_rect = fitz.Rect(b[:4])
                     if b_rect.y1 < cap_rect.y0 and max(0, min(b_rect.x1, scan_x1) - max(b_rect.x0, scan_x0)) > 20:
-                        if self.is_significant_text(b) and b_rect.y1 > ceiling_y: 
+                        if is_significant_text(b) and b_rect.y1 > ceiling_y: 
                             ceiling_y = b_rect.y1
                 
                 content_box = self.get_content_bbox(page, ceiling_y, cap_rect.y0, scan_x0, scan_x1)
@@ -343,7 +343,7 @@ class QuantumPaperParser:
                     try:
                         pix = page.get_pixmap(clip=final_crop, dpi=300)
                         # Ensure you import io and trim_whitespace
-                        img = self.trim_whitespace(Image.open(io.BytesIO(pix.tobytes("png"))))
+                        img = trim_whitespace(Image.open(io.BytesIO(pix.tobytes("png"))))
                         
                         # Extract Label
                         match = re.match(r"(?i)^\s*(fig|figure|fig\.|table)\s*(\d+)", cap_block[4].strip())
