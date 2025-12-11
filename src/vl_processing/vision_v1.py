@@ -98,7 +98,15 @@ def main():
                 saved_figures_map = parser.extract_figures() 
                 
                 final_metadata = []
+                if len(clean_text) < 500:
+                    pbar.write(f"[CRITICAL] {paper_id}: Text is empty/too short! ({len(clean_text)} chars). Download might be corrupt.")
                 
+                # Check if we are finding captions
+                if len(raw_metadata) == 0:
+                    pbar.write(f"[CRITICAL] {paper_id}: Found 0 captions. Regex issue in utils.py?")
+                else:
+                    pbar.write(f"[Debug] {paper_id}: Found {len(raw_metadata)} captions.")
+                    
                 for item in raw_metadata:
                     caption = item.get('caption_text', '').strip()
                     fig_num = item.get('figure_number')
