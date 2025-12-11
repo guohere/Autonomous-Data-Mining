@@ -1,0 +1,143 @@
+[
+    {
+        "arxiv_number": "arXiv:2401.01392",
+        "page_number": 3,
+        "figure_number": 1,
+        "caption_text": "Fig. 1. The tree-like memory structure of the quantum circuits for preparing\na quantum mass function.",
+        "quantum_gates": [
+            "Measurement",
+            "Rotation"
+        ],
+        "quantum_problem": "Unknown",
+        "descriptions": [
+            "... |i\u27e9D exactly equals the mass value, whose sum is just enough to satisfy the quantum normalization condition according to Eq.(3). For any mass functions, Zhou et al. [41] has already proposed a RY gate implementation method with n layers, which is called a tree-like memory structure as presented in Fig.1.  1 X  1 X  m(F(in . . . i1)) |in . . . i1\u27e9 (13)  p  |m\u27e9=  in=0 \u00b7 \u00b7 \u00b7  i1=0  IEEE TRANSACTIONS ON PATTERN ANALYSIS AND MACHINE INTELLIGENCE 4  replaced by n summation operations that are bounded by the Boolean algebra. One can extend the basic Boolean operators (NOT, AND, OR) to derive Boolean alge...",
+            "...and \u03c0i 0j represent the probability of supporting and not supporting class \u03b8j respectively. Next, to handle the uncertainty in DST framework, a mass function is required to be generated according to PossMF. If the mass function is generated arbitrarily, one needs to use the tree-memory structure in Fig.1 to prepare the quantum mass function in Eq.(9). However, the preparing method in- volves exponential computational complexity O(n2n), which invalidates computational advantage in the application. To implement with lower complexity, we utilize a special method CD-BFT [54] to generate mass function, ..."
+        ],
+        "text_positions": [
+            [
+                15467,
+                16072
+            ],
+            [
+                34795,
+                35400
+            ]
+        ]
+    },
+    {
+        "arxiv_number": "arXiv:2401.01392",
+        "page_number": 4,
+        "figure_number": 2,
+        "caption_text": "Fig. 2.\nThe quantum circuit for negation.",
+        "quantum_gates": [
+            "Measurement",
+            "Pauli-X"
+        ],
+        "quantum_problem": "Unknown",
+        "descriptions": [
+            "...alized by applying one X gate on the corresponding qubit to convert |ik\u27e9to |\u00acik\u27e9. Thus with the quantum mass function, the quantum version of the negation in Eq.(15) can be represented on quantum circuits by applying n Pauli-X gates on each qubit after preparing |m\u27e9. The quantum circuit is shown in Fig.2.  F2 = F1 \u21d2 ik 2 = \u00acik 1; (14)  where ir and ik r denote the index and Boolean values for Fr, respectively. Therefore, the definition of the negation in Eq.(4) can be expressed with Boolean algebra:  m(F(inin\u22121 . . . i1)) = m(F(\u00acin\u00acin\u22121 . . . \u00aci1)). (15)  Besides, the intersection and union in set ..."
+        ],
+        "text_positions": [
+            [
+                18036,
+                18641
+            ]
+        ]
+    },
+    {
+        "arxiv_number": "arXiv:2401.01392",
+        "page_number": 5,
+        "figure_number": 3,
+        "caption_text": "Fig. 3. Quantum circuits for multiple rules of combination.",
+        "quantum_gates": [
+            "CNOT",
+            "Measurement"
+        ],
+        "quantum_problem": "QAOA",
+        "descriptions": [
+            "... p =in \u00b7 \u00b7 \u00b7 X  i1 1\u2228\u00b7\u00b7\u00b7\u2228i1 p=i1  p Y  r=1 mr(F(in r . . . i1 r)), m = m1  \u222a. . . \u222amp.  (19) Compared to the original definition, the involved set op- erations F1 \u2229\u00b7 \u00b7 \u00b7 \u2229Fp = F and F1 \u222a\u00b7 \u00b7 \u00b7 \u222aFp = F are  IEEE TRANSACTIONS ON PATTERN ANALYSIS AND MACHINE INTELLIGENCE 5  quantum circuit displayed in Fig.3(a) is designed to realize CRC for p different mass functions.  In order to convert it to the classical version, one can measure the last n qubits and record the probability P(jnjn\u22121 . . . j1), which is equal to the mass after CRC.  P(jnjn\u22121 . . . j1) = |A(|jnjn\u22121 . . . j1\u27e9)|2  \u2229. . . \u2229mp. (25)  = m...",
+            "...lies before AND for each Boolean value. The control position is represented by a hollow point in the diagram. Second, achieve the NOT operations by implementing X gates, with the same quantum circuits for negation. Therefore, by combining the two steps, the quantum circuits for DRC are displayed in Fig.3(b). According to the proof displayed in Appendix 2, the final state |\u03c82\u27e9is:  (c) Exclusive disjunctive (d) Customized  The first step is preparing the initial quantum mass func- tion for m1, . . . , mp respectively. Second, the conjunction in Eq.(16) is realized by utilizing CNOT gate element by el...",
+            "...: finally get (ik 1\u2227\u00acik 2)\u2228(\u00acik 1\u2227ik 2). Since each stage only contains one basic Boolean operation, one can construct the quantum circuits stage by stage follow- ing the method in Step 3. The final quantum circuit structure for implementing the exclusive disjunctive rule of combination is shown in Fig.3(c). For the rule of combination customized by our own, in Step 1 the set-theoretical definition in Eq.(8) can be transformed into the Boolean algebraic version expressed in Eq.(21). In Step 2, by analyzing each element in FoD alone, a series of constraints on the Boolean algebra is generated as bel...",
+            "... Simulation is conducted on the Qiskit platform. Given three mass function m1, m2, m3 under an FoD of A and B. For each focal set \u2205, A, B, AB, the mass value is set as m1 = [0.1, 0.2, 0.5, 0.2], m2 = [0.05, 0.45, 0.25, 0.25], m3 = [0.3, 0.1, 0.1, 0.5]. According to the quantum circuits displayed in Fig.3(a)-3(d), we respectively construct the quan- tum circuit for the rules of combination including (1) CRC to obtain m1  (\u00ac(ik 1 \u2227ik 2)) \u2227(ik 2 \u2228ik 3) = ik, k = 1, . . . , n. (30)  In Step 3, quantum circuits can be constructed by dividing the constraint into the following implementation stages: (1) A...",
+            "...: finally get (\u00ac(ik 1 \u2227ik 2)) \u2227(ik 2 \u2228ik 3). Each implementation stage only involves one basic Boolean operator that corresponds to the structure of the circuit. Combining these stages of the circuit creates the quantum circuits for implementing the customized rule of combination, which is shown in Fig.3(d).  \u2229m2  \u2229m3, (2) DRC to obtain m1  \u222am2  \u222am3, (3) the exclusive disjunctive rule to obtain m1  \u222am2, (4) the customized rule to obtain (m1 \u2229m2) \u2229(m2 \u222am3). As our method suggests, one can directly get the combined mass value by conducting measurements (1024 shots) and calculating the probability for...",
+            "... |jn . . . j1\u27e9  p  mr(F(ir))  r=1 |ir\u27e9D  r=1  1 X  1 X  ( X  in 1 \u2227\u00b7\u00b7\u00b7\u2227in p =jn \u00b7 \u00b7 \u00b7 X  jn=0 \u00b7 \u00b7 \u00b7  =  i1 1\u2227\u00b7\u00b7\u00b7\u2227i1p=j1  j1=0  p Y  p O  )  q  r=1 |in r in\u22121 r . . . i1 r\u27e9|jn . . . j1\u27e9  mr(F(inr in\u22121 r . . . i1r))  .  APPENDIX A PROOF OF IMPLEMENTING CRC ON QUANTUM CIRCUITS  r=1  (41)  According to Fig.3(a), the quantum system contains (p+1)n qubits, including p + 1 parts of quantum mass functions. The first p parts represent |m1\u27e9, . . . , |mp\u27e9. And the initial state of last n qubits is |0\u27e9\u2297n. Thus the entire quantum state at the initial stage can be derived.  APPENDIX B PROOF OF IMPLEMENTING DRC O...",
+            "...the initial state of last n qubits is |0\u27e9\u2297n. Thus the entire quantum state at the initial stage can be derived.  APPENDIX B PROOF OF IMPLEMENTING DRC ON QUANTUM CIRCUITS  |\u03c80\u27e9= |m1\u27e9|m2\u27e9. . . |mp\u27e9|0\u27e9\u2297n  2n\u22121 X  2n\u22121 X  p O  p Y  r=1 |ir\u27e9D |0\u27e9\u2297n .  p  mr(F(ir))  i1=0 \u00b7 \u00b7 \u00b7  =  r=1  ip=0  According to Fig.3(b), in step 1, compared to the con- junctive rule, the method only takes the reverse of the input Boolean value. Therefore, according to Eq.(23), the quantum state |\u03c81\u27e9after step 1 can be derived.  (38) Here ir(r = 1, . . . , p) is the decimal representation of the Boolean values satisfying ir = (i..."
+        ],
+        "text_positions": [
+            [
+                20123,
+                20728
+            ],
+            [
+                21617,
+                22222
+            ],
+            [
+                26865,
+                27470
+            ],
+            [
+                27868,
+                28473
+            ],
+            [
+                28552,
+                29157
+            ],
+            [
+                45097,
+                45702
+            ],
+            [
+                45551,
+                46156
+            ]
+        ]
+    },
+    {
+        "arxiv_number": "arXiv:2401.01392",
+        "page_number": 8,
+        "figure_number": 11,
+        "caption_text": "Fig. 11.\nThe quantum circuits for\nimplementing evidence combinations\ninvolved in the evidential classifier.\n(use Iris dataset as an example).",
+        "quantum_gates": [
+            "CNOT",
+            "Measurement",
+            "Rotation"
+        ],
+        "quantum_problem": "Unknown",
+        "descriptions": [
+            "...fore, the final classification deci- sion is that the sample belongs to the class \u03b82. The entire procedure of the attribute fusion-based evidential classifier is shown in Fig.10, where the quantum computer gets involved in the steps enclosed in the blue box with the quantum circuits as presented in Fig.11.  n Y  mj(F(in . . . i1)) =  k=1 \u03c0k ikj, j = 1, . . . , m. (35)  CD-BFT is advantageous in information modeling and guar- antees the combination rule consistency between possibilistic and evidential information. With the special mass structure generated by CD-BFT, one can use simpler structured qua...",
+            "...ch is given by: m = m1  TABLE IV A COMPARISON OF TIME COMPLEXITY.  Classical [50] O(m4n)  Part I Part II  HHL [41]: O(m log(2n+1)22n/\u03b5)  Quantum  Tree-like Memory [41]: O(mn2n)  VQLS [33]: O(m \u00b7 poly(2n) log(1/\u03b5)) Proposed: O(mn) Proposed: O(n)  But with the proposed quantum circuit as suggested in Fig.11, Part I is implemented by the simple structure. By acting mn single qubit RY gates, m classical mass functions generated by CD-BFT can be prepared on quantum circuits. In Part II, one can use n CNOT gates to obtain the com- bined quantum mass function. Therefore, according to table  \u2229. . . \u2229mm. Her..."
+        ],
+        "text_positions": [
+            [
+                35781,
+                36387
+            ],
+            [
+                37869,
+                38475
+            ]
+        ]
+    },
+    {
+        "arxiv_number": "arXiv:2401.01392",
+        "page_number": 8,
+        "figure_number": 9,
+        "caption_text": "Fig. 9.\nSimple structure quantum circuits.",
+        "quantum_gates": [
+            "Measurement",
+            "Rotation"
+        ],
+        "quantum_problem": "QAOA",
+        "descriptions": [
+            "... =  k=1 \u03c0k ikj, j = 1, . . . , m. (35)  CD-BFT is advantageous in information modeling and guar- antees the combination rule consistency between possibilistic and evidential information. With the special mass structure generated by CD-BFT, one can use simpler structured quantum circuits as shown in Fig.9.  B. Time Complexity Analysis  According to the circuits, RY gates are only applied for n times independently without entanglement introduced. And the rotation angle \u03b1k can be directly determined by PossMF:  According to Fig.10, the proposed improvements over pre- vious algorithms are the quantum i..."
+        ],
+        "text_positions": [
+            [
+                36113,
+                36718
+            ]
+        ]
+    }
+]

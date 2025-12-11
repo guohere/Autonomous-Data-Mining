@@ -1,0 +1,64 @@
+[
+    {
+        "arxiv_number": "arXiv:2509.00912",
+        "page_number": 4,
+        "figure_number": 1,
+        "caption_text": "Figure 1: (a) Atomic structure of the V \u2212\nB center in an hBN crystal, with the electron spin\nof the V \u2212\nB center highlighted in red. (b) The electronic energy levels of the V \u2212\nB center. The\nlower energy excited state is shaded in blue, and evolves through the intersystem crossing\n(ISC) process. (c) A schematic of the device of the V \u2212\nB centers and an optical image of the\nhBN sample S1. The hBN flake is transferred onto a gold stripline. (d) A 2D confocal scan\nof the hBN sample S1 in the region enclosed by the dashed rectangle in (c), showing bright\nand dark spots as marked with dashed circles on the map. (e) A linecut of the 2D confocal\nscan along the white dashed line in (d).",
+        "quantum_gates": [],
+        "quantum_problem": "Unknown",
+        "descriptions": [
+            "... S=0 ISC  3E''  N B  Dgs 2Egs 3A2'  ISC  (e)  (c)  Laser  Gold  \u00d730  hBN  Si  Enhanced fluorescence emission of the V \u2212 B centers  The V \u2212 B center is a negatively charged spin defect manifested by a missing boron atom  surrounded by 3 equivalent nitrogen atoms in the hBN lattice, as illustrated in Fig. 1a.  Therefore, the defect has a D3h point group symmetry. Fig. 1b shows the schematic energy-  level structure of the V \u2212 B center. The ground state 3A\u2032 2, the excited states 3E\u2032\u2032 and 3E\u2032, and  at least one metastable state are involved in the photodynamics to explain the fluorescence  emission. The...",
+            "...\u00d730  hBN  Si  Enhanced fluorescence emission of the V \u2212 B centers  The V \u2212 B center is a negatively charged spin defect manifested by a missing boron atom  surrounded by 3 equivalent nitrogen atoms in the hBN lattice, as illustrated in Fig. 1a.  Therefore, the defect has a D3h point group symmetry. Fig. 1b shows the schematic energy-  level structure of the V \u2212 B center. The ground state 3A\u2032 2, the excited states 3E\u2032\u2032 and 3E\u2032, and  at least one metastable state are involved in the photodynamics to explain the fluorescence  emission. The 3A\u2032 2, 3E\u2032\u2032, and 3E\u2032 are spin-triplet states. Owing to the D3h ...",
+            "... B ensemble is notably dim. Thus,  an emission enhancement is expected by a reduction of the symmetry induced by the local  deformation of the hBN lattice.  We fabricated multiple hBN devices to investigate the optical and spin properties of the  V \u2212 B centers. A schematic of the device is shown in Fig. 1c. Multilayer hBN flakes were  mechanically exfoliated and transferred onto a stripline structure composed of a 10/200 nm  Ti/Au layer deposited on the 300 nm SiO2/Si substrate. The shallow V \u2212 B spin ensembles  were subsequently created via He+ ion implantation at the energy of 2.5 keV and the dose...",
+            "...0 nm SiO2/Si substrate. The shallow V \u2212 B spin ensembles  were subsequently created via He+ ion implantation at the energy of 2.5 keV and the dose  of 1014 cm\u22122. The stripline was engineered to deliver microwave fields for efficiently driving  the spin transitions of the V \u2212 B centers. The inset of Fig. 1c shows an optical image of such a  device, labeled as sample S1. We observed wrinkles on the hBN flake, which can form during  the transfer process. The area nearby the cross of the two neighbouring wrinkles appeared  to be suspended. After implantation, we mounted sample S1 on a home-built confoca...",
+            "...mple S1 on a home-built confocal setup  and excited the V \u2212 B centers with a 514 nm green laser. The photoluminescence was collected  using a silicon avalanche photodiode (APD). We first measured the confocal map by scanning  the laser spot across the hBN flake and collecting the photoluminescence. Fig. 1d shows the  confocal map of the region enclosed by the dashed rectangle in the inset of Fig. 1c. The shape  of the bright region in the confocal map coincides with the wrinkles in the optical image.  The brightest spot appears in the suspended area nearby the cross of the two neighbouring  wrinkles...",
+            ".... The photoluminescence was collected  using a silicon avalanche photodiode (APD). We first measured the confocal map by scanning  the laser spot across the hBN flake and collecting the photoluminescence. Fig. 1d shows the  confocal map of the region enclosed by the dashed rectangle in the inset of Fig. 1c. The shape  of the bright region in the confocal map coincides with the wrinkles in the optical image.  The brightest spot appears in the suspended area nearby the cross of the two neighbouring  wrinkles. The fluorescence intensity of the brightest spot is more than 30 times larger than  that in t...",
+            "...the confocal map coincides with the wrinkles in the optical image.  The brightest spot appears in the suspended area nearby the cross of the two neighbouring  wrinkles. The fluorescence intensity of the brightest spot is more than 30 times larger than  that in the pristine flat area, as is shown in Fig. 1e. The ODMR spectra measured later  confirm that the emission in both areas comes from the V \u2212 B centers.  Spin properties of the V \u2212 B centers  \u03c0 Laser  Microwave  Detector  To characterize spin properties of the V \u2212 B centers, we performed continuous-wave (CW)  ODMR measurements at spots in both b...",
+            "...perties of the V \u2212 B centers, we performed continuous-wave (CW)  ODMR measurements at spots in both bright and dark hBN regions at a bias out-of-plane  magnetic field of about 17 mT. Fig. 2a shows the CW ODMR spectrum of the brightest spot  which is marked with a dashed circle as a \u201dbright\u201d spot in Fig. 1d. The resonant frequency  of about 3.0 GHz coincides with the spin transition between ms = 0 and ms = \u22121 sublevels  of the V \u2212 B ground state. The fit of the spectrum gives a linewidth of 165(3) MHz and a  contrast of 2.18(3)%. Rabi oscillations further reveal a contrast above 10% (See Section 8,  ...",
+            "...Rabi oscillations further reveal a contrast above 10% (See Section 8,  SI). The large linewidth is attributed to interactions of the V \u2212 B electron spin with surrounding  nuclear spins. For comparison, Fig. 2c shows the CW ODMR spectrum of a dark spot that  is marked with the other dashed circle in Fig. 1d. The spectrum shows the same resonant  frequency as that in Fig. 2a within uncertainties, indicating that both spectra correspond to  V \u2212 B centers. The fit of the spectrum of the dark spot gives a linewidth of 178(4) MHz and a  contrast of 2.01(3)%. The spectrum of the bright spot exhibits a slig...",
+            "...ore.  Lattice deformations are always accompanied by local strain and field, which shifts and  splits the spin sublevels of V \u2212 B centers. At zero magnetic field, the ground-state energy levels  of V \u2212 B centers are dependent on the zero-field splitting (ZFS) parameters Dgs and Egs, as  depicted in Fig. 1b. The separation between the ms = +1 and ms = \u22121 sublevels, 2Egs,  is proportional to the transverse strain. Zero-field ODMR could be utilized to reveal the  strain-induced separation. This is illustrated in Fig. 3c, d and e, where we have measured  the zero-field ODMR spectra for three different l..."
+        ],
+        "text_positions": [
+            [
+                5634,
+                6240
+            ],
+            [
+                5698,
+                6304
+            ],
+            [
+                7030,
+                7636
+            ],
+            [
+                7490,
+                8096
+            ],
+            [
+                8065,
+                8671
+            ],
+            [
+                8160,
+                8766
+            ],
+            [
+                8504,
+                9110
+            ],
+            [
+                9009,
+                9615
+            ],
+            [
+                9544,
+                10150
+            ],
+            [
+                17612,
+                18218
+            ]
+        ]
+    }
+]

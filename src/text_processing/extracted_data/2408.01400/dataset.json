@@ -1,0 +1,40 @@
+[
+    {
+        "arxiv_number": "arXiv:2408.01400",
+        "page_number": 2,
+        "figure_number": 1,
+        "caption_text": "FIG. 1: Visualisation of the reduced fidelity susceptibility (RFS) uses. Here, we show that it can be used for both\nphase diagram construction of quantum systems and order parameter discovery.",
+        "quantum_gates": [
+            "Phase"
+        ],
+        "quantum_problem": "QAOA",
+        "descriptions": [
+            "...he class of order parameters determined by the expectation of a Hermitian observable (e.g., magnetization). Such an observable is optimized using data from the RFS. The order parameter discovery gives a quantitative description of the critical point. A schematic picture of our method can be seen in Figure 1.  density matrix to capture the relevant characteristic ther- modynamic information.  The outline of the paper is as follows. In Section II we outline the notation used in the paper and introduce the concept of fidelity and the RFS. This is followed by Sec- tion III, where we outline the mathematic..."
+        ],
+        "text_positions": [
+            [
+                5797,
+                6405
+            ]
+        ]
+    },
+    {
+        "arxiv_number": "arXiv:2408.01400",
+        "page_number": 10,
+        "figure_number": 11,
+        "caption_text": "FIG. 11: Schematic of the phase diagram for the Rydberg\nModel as a function of the parameters \u2206",
+        "quantum_gates": [
+            "Phase"
+        ],
+        "quantum_problem": "Unknown",
+        "descriptions": [
+            "...en accordingly;  /  1.00 1.25 1.50 1.75 2.00 2.25 2.50 2.75 3.00 /  to the emergence of various quantum phases, including crystalline phases with ZN symmetry (N being an inte- ger), which are characterized by periodic arrangements of Rydberg excitations. A schematic of the phase diagram is given in Figure 11.  2. Phase diagram construction  In previous studies, the phase diagram of the Rydberg model has been explored using various techniques such as entanglement entropy [18], machine learning methods [52], and fidelity [19]. We obtain the phase diagram, with the first result presented in Figure 12. Her..."
+        ],
+        "text_positions": [
+            [
+                41104,
+                41713
+            ]
+        ]
+    }
+]

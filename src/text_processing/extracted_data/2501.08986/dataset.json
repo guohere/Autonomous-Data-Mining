@@ -1,0 +1,68 @@
+[
+    {
+        "arxiv_number": "arXiv:2501.08986",
+        "page_number": 3,
+        "figure_number": 3,
+        "caption_text": "Figure 3: Schematic section in real space of the confined\nring sample. (a) Projection of the confinement in xy\nspace; a ring of inner radius a and outer radius b. (b)\nProjection of the confinement in the xz plane: a\nrectangle with dimensions b and D. The inner light blue\nrectangle with dimensions a and D depicts the area in\nthe xy plane where the inner circle is located.",
+        "quantum_gates": [],
+        "quantum_problem": "Unknown",
+        "descriptions": [
+            "...HERE  Modern technologies, e.g., cross-sectional scanning tunneling microscopy, have allowed for atomic-scale char- acterization of quantum rings and unveiled their compli- cated confinement geometry [27]. We consider here a simplified model of a quantum ring as a hollow hard-wall cylinder shown in Fig. 3. Its geometric parameters must be adjusted to experimental ones. We have a ring-shaped confinement in the xy plane and a confinement along the z-direction. The parameters of the system are therefore:  of the system, the problem can be broken down into two parts: (i) Find the maximum length containe...",
+            "... L = \u221a  V. CONCLUSIONS  b2 \u2212a2 and D.  In summary, we have developed an exact analytical so- lution to compute the effect of confinement on the avail- able volume of accessible states in momentum space for free electrons propagating in a confined metallic sample with the toroid geometry sketched in Fig. 3, also referred to as nanoring or quantum ring. For a gas of free fermions, the available volume in mo- mentum space is just the Fermi k-sphere, but, in the presence of confinement, this is no longer true, and four spheres of forbidden states (hole pockets) develop inside the Fermi sphere. This is v..."
+        ],
+        "text_positions": [
+            [
+                9849,
+                10455
+            ],
+            [
+                40143,
+                40749
+            ]
+        ]
+    },
+    {
+        "arxiv_number": "arXiv:2501.08986",
+        "page_number": 4,
+        "figure_number": 4,
+        "caption_text": "Figure 4: Schematic section in real space of the confined\nring sample. (a) Projection of the confinement in xy\nspace; the red line represents the path with maximum\nlength. (b) Projection of the confinement in xz space;\nthe red line represents the path with maximum length.\n\u03b8 is the angle between the red line and the z-axis.",
+        "quantum_gates": [],
+        "quantum_problem": "Unknown",
+        "descriptions": [
+            "...f the system, the problem can be broken down into two parts: (i) Find the maximum length contained in the xy plane; (ii) Compute the confinement also in the third dimen- sion. It is easy to see that the line with maximum modulus in the xy plane is the tangent to the inner circumference, as shown in Fig. 4. The modulus L of that line is given by:  1. the radii that define the ring confinement; Let us call a and b the radius of the inner and outer circle, respectively.  b2 \u2212a2. (3)  L = 2 p  To add the third dimension, we define the angle \u03b8 as shown in Fig. 4. By studying limiting cases in \u03b8, it is ea...",
+            "...nt to the inner circumference, as shown in Fig. 4. The modulus L of that line is given by:  1. the radii that define the ring confinement; Let us call a and b the radius of the inner and outer circle, respectively.  b2 \u2212a2. (3)  L = 2 p  To add the third dimension, we define the angle \u03b8 as shown in Fig. 4. By studying limiting cases in \u03b8, it is easy to see that we have confinement in the xy plane near \u03b8 = \u03c0  2. the linear parameter that defines the confinement along z; let us call it D.  2 and along z close to \u03b8 = 0. We thus have the following relations:  In order to be able to provide analytical re..."
+        ],
+        "text_positions": [
+            [
+                10358,
+                10964
+            ],
+            [
+                10615,
+                11221
+            ]
+        ]
+    },
+    {
+        "arxiv_number": "arXiv:2501.08986",
+        "page_number": 16,
+        "figure_number": 15,
+        "caption_text": "Figure 15: Resistive transitions in quantum rings calculated by Eq. (45) with critical temperature Tc values taken\nfrom the predictions shown in Fig. 11a for U = 0.6, D = 10 nm, and the inner radius a = 5 nm. The parameter L\nvaries as detailed in the legend in panel (a) and in panel (b). In panel (a) L grows from left to right as indicated in\nthe legend.",
+        "quantum_gates": [],
+        "quantum_problem": "Unknown",
+        "descriptions": [
+            "...stance mediated by the exponential function of Tc and the critical cur- rent density in Eq. (45) should manifest even a more prominent dependence on L and D in the experimental measurements. The resistive transitions calculated by Eq. (45) at dif- ferent values of the parameter L are represented in Fig. 15a,b. The critical current density jc(0) = 1.07 \u00d7 1011  kcap = \u03c0 \u221a  D2 + L2 (48)  and the corresponding heights are given, respectively by:  \u0010 1 \u2212 D \u221a  k1 = 2\u03c0  \u0011  D2 + L2  L  \u0011 . (49)  Am\u22122 corresponds to Al stripes with the mean free path 15.5 nm [34]. The largest resistive transition width \u223c0.02 K...",
+            "...he critical current density jc(0) = 1.07 \u00d7 1011  kcap = \u03c0 \u221a  D2 + L2 (48)  and the corresponding heights are given, respectively by:  \u0010 1 \u2212 D \u221a  k1 = 2\u03c0  \u0011  D2 + L2  L  \u0011 . (49)  Am\u22122 corresponds to Al stripes with the mean free path 15.5 nm [34]. The largest resistive transition width \u223c0.02 K (see Fig. 15b) occurs at L = 11.91 nm, when the critical temperature 4.33 K is maximal. Analysis of the experimentally accessible quantum interference effects (in particular, Aharonov-Bohm and Aharonov-Casher) peculiar to the doubly-connected topology of quantum rings [1, 2], which requires a gener- alization o..."
+        ],
+        "text_positions": [
+            [
+                47084,
+                47691
+            ],
+            [
+                47397,
+                48004
+            ]
+        ]
+    }
+]

@@ -1,0 +1,87 @@
+[
+    {
+        "arxiv_number": "arXiv:2412.03872",
+        "page_number": 2,
+        "figure_number": 1,
+        "caption_text": "Figure 1. Construction model of ADQOGS\u2019s telescope and its sub-systems. QATS: Quantum Acquisition and Tracking\nSystem. BOBA: Beacon Optical Bench Assembly. QKD module: free-space receiver module for polarization-encoded\nQuantum Key Distribution.",
+        "quantum_gates": [
+            "Rotation"
+        ],
+        "quantum_problem": "Unknown",
+        "descriptions": [
+            "...o of f6.85. The telescope has two interoperable Nasmyth output ports, and one of them will be used for mounting the Quantum Acquisition and Tracking System (QATS) as the multi-modular receiver (Rx), and downlink  E-mail: sana.pyka@tii.ae  receiver for SWIR optical communication channels as shown in Figure 1. The multi-band Beacon Optical Bench Assembly (BOBA) will be used to transmit the beacon and as an uplink transmitter (Tx) for free-space optical communication channels. The second Nasmyth port can be used for other applications, i.e. future versions of the receiver.  2.1 Multi-Modular QATS design ...",
+            "...light in both the QKD and SWIR channels. The single mode fibre in the QKD channel would then act as a filter element with an extremely narrow field of view to reject background radiation.  2.2 Motorized QKD module  The fully motorized QKD module will be integrated within the QATS module as shown in Figure 1. Most of the QKD satellite missions expected in the near future will use downlink discrete variable DV-QKD signal protocols, such as BB84 or BBM92, in which the encoding is based on the polarization degree of freedom of the photons. For this reason, the QKD module performs projective measurements o...",
+            "... functional top-level block diagram of an optical ground station (ADQOGS) is shown in Figure 3. A Wide Field Camera will be used for e.g. initial coarse pointing model acquisition or large field of view observations. The BOBA is an OGS subsystem that is physically located at the telescope body, see Figure 1. It enables ADQOGS to transmit a modulated high-power uplink beam towards a communication partner terminal hosted onboard a LEO satellite. The designed system provides a beacon power of up to 10W and a spectral range from 1530 nm to 1610 nm. The BOBA module is equipped with a Low-frequency Tip/tilt..."
+        ],
+        "text_positions": [
+            [
+                3596,
+                4204
+            ],
+            [
+                7687,
+                8295
+            ],
+            [
+                9854,
+                10462
+            ]
+        ]
+    },
+    {
+        "arxiv_number": "arXiv:2412.03872",
+        "page_number": 3,
+        "figure_number": 2,
+        "caption_text": "Figure 2. Simplified block diagram of the Quantum Acquisition and Tracking System (QATS). Rx: Receiver path. FAS:\nFine Acquisition system. TS: Tracking System. FPM: Fine Pointing Mirror. PBS: Polarised Beam Splitter. HWP: Half\nWave Plate. Det: Detector. QKD: Quantum Key Distribution.",
+        "quantum_gates": [
+            "Rotation"
+        ],
+        "quantum_problem": "Unknown",
+        "descriptions": [
+            "... allow future development on the same optical chassis supporting more wavelengths and diverse optical communication missions.  The QATS is a multi-wavelength tip/tilt stabilized optical receiver system for QKD signals and associated classical downlink beacons. The box is composed of 3 main modules. Figure 2 shows the block diagram of the QATS box.  At the entrance of the QATS box, in the section common to all optical paths, a collimator images the entrance aperture of the telescope into a pupil. A Fine Pointing Mirror (FPM) is placed in this pupil to correctly perform the task of angle-of-arrival comp..."
+        ],
+        "text_positions": [
+            [
+                5005,
+                5613
+            ]
+        ]
+    },
+    {
+        "arxiv_number": "arXiv:2412.03872",
+        "page_number": 5,
+        "figure_number": 3,
+        "caption_text": "Figure 3. Top level functional ADQOGS block diagram.",
+        "quantum_gates": [],
+        "quantum_problem": "Unknown",
+        "descriptions": [
+            "...le with the majority of QKD satellite missions, while changing the filters can allow for operation at a different wavelength inside the band from 780 nm to 900 nm.  2.3 Multi-band Uplink Beacon module  A simplified functional top-level block diagram of an optical ground station (ADQOGS) is shown in Figure 3. A Wide Field Camera will be used for e.g. initial coarse pointing model acquisition or large field of view observations. The BOBA is an OGS subsystem that is physically located at the telescope body, see Figure 1. It enables ADQOGS to transmit a modulated high-power uplink beam towards a communica..."
+        ],
+        "text_positions": [
+            [
+                9640,
+                10248
+            ]
+        ]
+    },
+    {
+        "arxiv_number": "arXiv:2412.03872",
+        "page_number": 6,
+        "figure_number": 4,
+        "caption_text": "Figure 4. QATS Software Architecture.",
+        "quantum_gates": [],
+        "quantum_problem": "Unknown",
+        "descriptions": [],
+        "text_positions": []
+    },
+    {
+        "arxiv_number": "arXiv:2412.03872",
+        "page_number": 6,
+        "figure_number": 4,
+        "caption_text": "Figure 4 shows the overall architecture of the software involved in QATS operation. The main components are:",
+        "quantum_gates": [],
+        "quantum_problem": "Unknown",
+        "descriptions": [],
+        "text_positions": []
+    }
+]

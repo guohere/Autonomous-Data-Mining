@@ -1,0 +1,101 @@
+[
+    {
+        "arxiv_number": "arXiv:2408.13387",
+        "page_number": 4,
+        "figure_number": 2,
+        "caption_text": "FIG. 2: (a) A cyclic information-theoretic causal structure between systems A and B, which can arise in a network\nthat permits bi-directional information flow between them. (b) A cyclic region causal structure between spacetime\nregions RA and RB (since each region contains an event in the past light-cone of an event in the other). (a) can be\ncompatibly embedded in spacetime by assigning regions RA and RB to A and B. The partition RA = RA\n1 \u222aRA\n2 and\nRB = RB\n1 \u222aRB\n2 defines an acyclic region causal structure on 4 (sub-)regions. (c) depicts an acyclic fine-grained\ncausal structure of (a) associated with a spacetime realisation where the nodes A1, A2, B1, B2 are embedded in the\nsub-regions of (b) (within which more fine-grained interventions can be performed). Our results indicate that the\nquantum switch experiments have an analogous explanation: the abstract cyclic information-theoretic causal\nstructure unravels to acyclicity when realised in an acyclic spacetime.",
+        "quantum_gates": [
+            "Measurement"
+        ],
+        "quantum_problem": "Unknown",
+        "descriptions": [
+            "...ch set of regions as a directed graph Greg T , called the region causal structure of a spacetime T . Each node R of Greg T is a spacetime region R \u2208\u03a3(T ) and we have a directed edge from R1 to R2 iff \u2203R1 \u2208R1 and R2 \u2208R2 such that R1 \u227aR2. Note that the region causal structure can generally be cyclic (Fig. 2). Central to our understanding of physical experiments in spacetime is the ability to break down the experi- ment into processes occurring within smaller spacetime regions. Given a spacetime region R, we can partition it into a set of disjoint regions as R = \u22c3i Ri. This may correspond to a fine-gra...",
+            "...fine-graining of a network N relative a sys- tems fine-graining F mapping each S \u2208Nsys to a distinct set of systems F(S) \u2208\u03a3(Nf,sys), if for every sub-network of N, there is a corresponding sub-network of Nf such that the induced map of the latter is a fine-graining of the induced map of the former. Figure 2 of the main text illustrates the concept of fine-graining at the level of graphs. In this Supplement, we illustrate two networks whose information-theoretic causal structure would correspond to graphs of Figure 2 (a) and Figure 2 (c) respectively, such that the latter network is a fine-graining of ...",
+            "...hat the induced map of the latter is a fine-graining of the induced map of the former. Figure 2 of the main text illustrates the concept of fine-graining at the level of graphs. In this Supplement, we illustrate two networks whose information-theoretic causal structure would correspond to graphs of Figure 2 (a) and Figure 2 (c) respectively, such that the latter network is a fine-graining of the former.  where M AI i AO i xi\u2223ai (living in the joint space of AI i and AO i ) is the Choi-Jamiolkowski representation of the CPM MAi xi\u2223ai. Importantly, a valid process matrix yields valid, normalised probabi...",
+            "...ap of the latter is a fine-graining of the induced map of the former. Figure 2 of the main text illustrates the concept of fine-graining at the level of graphs. In this Supplement, we illustrate two networks whose information-theoretic causal structure would correspond to graphs of Figure 2 (a) and Figure 2 (c) respectively, such that the latter network is a fine-graining of the former.  where M AI i AO i xi\u2223ai (living in the joint space of AI i and AO i ) is the Choi-Jamiolkowski representation of the CPM MAi xi\u2223ai. Importantly, a valid process matrix yields valid, normalised probabilities through th..."
+        ],
+        "text_positions": [
+            [
+                9882,
+                10488
+            ],
+            [
+                41122,
+                41730
+            ],
+            [
+                41335,
+                41943
+            ],
+            [
+                41352,
+                41960
+            ]
+        ]
+    },
+    {
+        "arxiv_number": "arXiv:2408.13387",
+        "page_number": 10,
+        "figure_number": 3,
+        "caption_text": "FIG. 3: (a) A cyclic quantum network, where for suitably chosen CPMs M1 and M2, the information-theoretic\ncausal structure would be that of Figure 2(a) from the main text, where A\nB and B\nA. (b) Although (a) is\ncyclic, it is possible that there exists a network, such as the one depicted here, that is a fine-graining of (a), where\nthe systems A and B map to the sets F(A) = {A1,A2} and F(B) = {B1,B2} of systems and where Mf\n1 and Mf\n2 are\nfine-grainings of the CPMs M1 and M2, respectively. The semicircles denote state preparations and\ndenotes\ntrace. The fine-grained network clearly has an acyclic causal structure, that of Figure 2(c) of the main text, where\nA1\nB2 and B1\nA2 are the only relations. See Appendix C and G of [3] for explicit examples of cyclic networks\nthat admit such acyclic fine-grainings. The quantum switch process is one such example.",
+        "quantum_gates": [],
+        "quantum_problem": "Unknown",
+        "descriptions": [],
+        "text_positions": []
+    },
+    {
+        "arxiv_number": "arXiv:2408.13387",
+        "page_number": 11,
+        "figure_number": 4,
+        "caption_text": "FIG. 4: (a) The quantum switch process. Agent C prepares an initial state of the control and target (left side of\nEq. (8)). The target takes the blue path (going first to A and then B) or the orange path (going first to B and then\nA) depending coherently on the state of the control being \u22230\u27e9or \u22231\u27e9. (b) Information-theoretic causal structure of the\nquantum switch. We have represented the causal structure with the arrows \u00d0\u2192rather than\nhere as causal\nrelations and signalling relations (on individual systems) coincide in this example, and there are no new non-trivial\nsignalling relations over sets of systems. This is generally not the case for CPTPMs, but true for unitaries [12]. The\nquantum switch process in (a) corresponds to a network of unitary channels as the process matrix WQS is the Choi\nrepresentation of a unitary channel WQS from CO\nC , CO\nT , AO, BO to AI, BI, DI\nC, DI\nT , and the local operations are\nunitaries as well. The causal structure is cyclic since Alice and Bob can signal to each other in both directions.",
+        "quantum_gates": [],
+        "quantum_problem": "Unknown",
+        "descriptions": [
+            "...rties) with the local opera-  \u2223W QS\u27e9=\u22231\u27ebCO T AI\u22231\u27ebAOBI\u22231\u27ebBODI T \u222300\u27e9CO C DI C  + \u22231\u27ebCO T BI\u22231\u27ebBOAI\u22231\u27ebAODI T \u222311\u27e9CO C DI C (7)  This process matrix implements a coherence controlled superposition of the orders C \u227aA \u227aB \u227aD (when con- trol is \u22230\u27e9) and C \u227aB \u227aA \u227aD (when control is \u22231\u27e9) and is depicted in Fig. 4. It can be shown that there ex- ists no q \u2208[0,1] and fixed order processes W C\u227aA\u227aB\u227aD  and W C\u227aB\u227aA\u227aD such that WQS = qW C\u227aA\u227aB\u227aD + (1 \u2212 q)W C\u227aB\u227aA\u227aD i.e., WQS is causally non-separable. Given  MD  DI C DI T  WQS  DI  AO BO  UA VB  AO BO  AI BI  AI BI  CO C CO T  CO  MC  (a)  (b)  spacetime through an ..."
+        ],
+        "text_positions": [
+            [
+                44771,
+                45377
+            ]
+        ]
+    },
+    {
+        "arxiv_number": "arXiv:2408.13387",
+        "page_number": 12,
+        "figure_number": 5,
+        "caption_text": "Fig. 5 illustrates the fine-grained process network cor-\nresponding to a spacetime realisation of the quantum\nswitch process.\nAs expected from Theorem 2, this\nnetwork corresponds to a fixed and acyclic causal or-\nder process Wf\nQS, where each in/output system S \u2208\n{AI,AO,BI,BO} is fine-grained to two systems S1 and\nS2 where S1 is assigned an earlier spacetime region than\nS2.\nThis fine-graining in fact corresponds to the de-\nscription of the quantum switch previously presented in\nthe causal box framework [33]. Here, when the control\nis \u22230\u27e9, the target qudit arrives to Alice at time t1 and\nBob at time t2 > t1 (blue path) and a vacuum state \u2223\u2126\u27e9\n(representing the absence of a physical system) occupies\nthe other path (orange path), and when the control is\n\u22231\u27e9the target qudit arrives to Bob at time t1 and Al-\nice at time t2 > t1 (orange path) and a vacuum state\n\u2223\u2126\u27e9occupies the other path (blue path).\nThus, while\nthe coarse-grained systems S \u2208{AI,AO,BI,BO} were d\ndimensional (qudit spaces), the fine-grained systems S1\nand S2 are each d + 1 dimensional as they include the 1-\ndimensional vacuum state \u2223\u2126\u27e9which is orthogonal to the\nremaining states. The fine-grained local operations act\nidentically to the coarse-grained operations on the non-\nvacuum (qudit) subspace and leave the vacuum subspace\ninvariant (see [3] for details).\nImportantly, unlike the",
+        "quantum_gates": [
+            "Measurement"
+        ],
+        "quantum_problem": "Unknown",
+        "descriptions": [
+            "...o the fine-grained inputs (\u2211N i=1 ni of them), together with local maps of M = \u2211N i=1 ni \u201cfine-grained\u201d parties. These par- ties could be communicating, in the sense that the local operations of two parties need not be in tensor product form, but can have a memory connecting them. For ex- ample, in Fig. 5, we have a tensor product form between the local operations (in dark gray) of the two Alices and two Bobs, by allowing an additional output O to say UA,f 1 and additional input I to UA,f 2 and including O \u21a9I, we allow for communication between the two Alices. Alto- gether, this argument establishes..."
+        ],
+        "text_positions": [
+            [
+                47953,
+                48559
+            ]
+        ]
+    },
+    {
+        "arxiv_number": "arXiv:2408.13387",
+        "page_number": 13,
+        "figure_number": 5,
+        "caption_text": "FIG. 5: Fine-graining of QS associated with its spacetime realisation: (a) A schematic of the fine-grained network\nassociated with typical spacetime realisations of QS. It is associated with a 6-partite process Wf\nQS which is a fixed\norder process but implements, for arbitrary unitaries UA and VB, the QS transformation of Eq. (8) from the control\nand target received on CO to corresponding systems in DI when Alice and Bob (who now act at two distinct times\nt1 and t2 > t1) apply the same unitary at both times. (b) The causal structure of the fine-grained network, which is\ndefinite and acyclic. Here as well (similar to Fig. 4) we represent the causal structure with solid arrows as the causal\nrelations and signalling relations coincide.",
+        "quantum_gates": [
+            "Measurement"
+        ],
+        "quantum_problem": "Unknown",
+        "descriptions": [
+            "...o the fine-grained inputs (\u2211N i=1 ni of them), together with local maps of M = \u2211N i=1 ni \u201cfine-grained\u201d parties. These par- ties could be communicating, in the sense that the local operations of two parties need not be in tensor product form, but can have a memory connecting them. For ex- ample, in Fig. 5, we have a tensor product form between the local operations (in dark gray) of the two Alices and two Bobs, by allowing an additional output O to say UA,f 1 and additional input I to UA,f 2 and including O \u21a9I, we allow for communication between the two Alices. Alto- gether, this argument establishes..."
+        ],
+        "text_positions": [
+            [
+                47953,
+                48559
+            ]
+        ]
+    }
+]
