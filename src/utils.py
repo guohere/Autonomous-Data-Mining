@@ -316,7 +316,7 @@ class QuantumPaperParser:
             
             # Helper function (assuming these exist in your class or utils)
             # is_caption, get_column_bounds, etc.
-            captions = [b for b in blocks if self.is_caption(b[4])] # Added self. if method is in class
+            captions = [b for b in blocks if is_caption(b[4])] # Added self. if method is in class
             
             for i, cap_block in enumerate(captions):
                 cap_rect = fitz.Rect(cap_block[:4])
