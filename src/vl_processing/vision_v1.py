@@ -6,6 +6,7 @@ import time
 import random
 from datetime import datetime
 from tqdm import tqdm
+from sentence_transformers import util
 
 # --- PATH SETUP ---
 current_dir = os.path.dirname(os.path.abspath(__file__))
@@ -106,7 +107,7 @@ def main():
                     pbar.write(f"[CRITICAL] {paper_id}: Found 0 captions. Regex issue in utils.py?")
                 else:
                     pbar.write(f"[Debug] {paper_id}: Found {len(raw_metadata)} captions.")
-                    
+
                 for item in raw_metadata:
                     caption = item.get('caption_text', '').strip()
                     fig_num = item.get('figure_number')
@@ -117,7 +118,7 @@ def main():
                     # --- 1. Text Score Calculation ---
                     # We calculate this once and reuse it
                     caption_emb = judge.model.encode(caption, convert_to_tensor=True)
-                    text_score = judge.util.cos_sim(judge.anchor_embedding, caption_emb).item()
+                    text_score = util.cos_sim(judge.anchor_embedding, caption_emb).item()
                     
                     # --- 2. Decision Logic ---
                     is_kept = False
