@@ -59,19 +59,38 @@ class VisionAgent:
             with torch.no_grad():
                 generated_ids = self.model.generate(**inputs, max_new_tokens=128)
             
-            output_text = self.processor.batch_decode(generated_ids, skip_special_tokens=True)[0]
+            input_len = inputs.input_ids.shape[1]
+        
+            # Only decode the NEW tokens (the answer)
+            generated_ids_trimmed = generated_ids[:, input_len:]
             
+            output_text = self.processor.batch_decode(
+                generated_ids_trimmed, 
+                skip_special_tokens=True, 
+                clean_up_tokenization_spaces=False
+            )[0]
+
             # --- PARSE THE OUTPUT (Simple Heuristic) ---
             # You can make this more robust with Regex later
-            response_lower = output_text.lower()
-            
-            # Weighted Decision: If model says "Yes" explicitly or mentions "qubit/gate"
-            is_circuit_visual = "yes" in response_lower[:50] or "qubit" in response_lower or "gate" in response_lower
-            
+            response_lower = output_text.lower().strip()
+        
+            # Check 1: Did it start with "yes"? (High Confidence)
+            if response_lower.startswith("yes"):
+                score = 0.95
+            # Check 2: Did it mention key components? (Medium Confidence)
+            elif "qubit" in response_lower and "gate" in response_lower:
+                score = 0.8
+            # Check 3: Did it say "no"? (Low Confidence)
+            elif response_lower.startswith("no"):
+                score = 0.05
+            # Fallback: Unsure/Messy output
+            else:
+                score = 0.1
+
             return {
-                "is_circuit": is_circuit_visual,
-                "analysis": output_text, # The full description of gates
-                "visual_score": 0.9 if is_circuit_visual else 0.1
+                "is_circuit": score > 0.5,
+                "visual_score": score,
+                "analysis": output_text
             }
 
         except Exception as e:
