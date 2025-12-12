@@ -38,7 +38,7 @@ def download_paper(paper_id, session=None):
     try:
         # --- 3. Polite Delay ---
         # Sleep ONLY if we are actually hitting the server
-        time.sleep(3) 
+        time.sleep(10) 
         
         resp = session.get(url, timeout=30)
         
