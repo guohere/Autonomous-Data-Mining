@@ -39,10 +39,10 @@ def main():
     # --- NEW: INITIALIZE SESSION TO PREVENT BANS ---
     session = requests.Session()
     session.headers.update({"User-Agent": USER_AGENT})
-
+    debug_paper_list = paper_list[120: 130]
     try:
         # 2. Strict Loop (Order is Mandatory) 
-        for paper_id in tqdm(paper_list, desc="Processing Papers"):
+        for paper_id in tqdm(debug_paper_list, desc="Processing Papers"):
             
             # STOP Condition: Check if we have enough images [cite: 59]
             if total_extracted >= config.TARGET_IMAGES:
