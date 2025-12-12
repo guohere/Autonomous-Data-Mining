@@ -114,7 +114,7 @@ def download_arxiv_paper(paper_id: str, save_folder: str = "downloaded_pdfs") ->
             # --- THE ULTIMATE CHECK ---
             # Real PDFs always start with %PDF. HTML starts with <html or <!DOCTYPE
             if not response.content.startswith(b"%PDF"):
-                print(f"[Error] Downloaded content is NOT a PDF (likely HTML). Skipping.")
+                print(f"[Error] {clean_id}: Content is NOT a PDF (likely HTML). Skipping.")
                 return None
             # --------------------------
 
