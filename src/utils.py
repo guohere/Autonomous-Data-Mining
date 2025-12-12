@@ -104,6 +104,8 @@ def download_arxiv_paper(paper_id: str, save_folder: str = "downloaded_pdfs") ->
     }
 
     try:
+        time.sleep(3)
+
         response = requests.get(pdf_url, headers=headers, timeout=30)
         
         if response.status_code == 403:
