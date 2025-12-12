@@ -27,16 +27,13 @@ TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M")
 
 # Files
 PAPER_LIST_FILE = os.path.join(project_root, "paper_list_63.txt")
-
 FINAL_IMAGES_DIR = os.path.join(project_root, f"images_{EXAM_ID}")
 FINAL_DATASET_FILE = os.path.join(project_root, f"dataset_{EXAM_ID}.json")
-
-
 CSV_OUTPUT_FILE = os.path.join(project_root, f"paper_list_{EXAM_ID}_{TIMESTAMP}.csv")
 
 # Batch Control
-START_INDEX = 0
-END_INDEX = 100  
+START_INDEX = 90
+END_INDEX = 120  
 
 def update_csv_log(csv_path, paper_id, count, locations=""):
     """Appends the result to the CSV file with 3 columns."""
@@ -44,12 +41,10 @@ def update_csv_log(csv_path, paper_id, count, locations=""):
     with open(csv_path, mode='a', newline='', encoding='utf-8') as f:
         writer = csv.writer(f)
         if not file_exists:
-            # New Header with Locations
-            writer.writerow(["Arxiv ID", "Extracted Images", "Circuit Locations"])
+            writer.writerow(["Arxiv ID", "Extracted Images", "Circuit Locations (Score)"])
         writer.writerow([paper_id, count, locations])
 
 def load_or_create_dataset():
-    """Loads existing JSON dataset if resuming, else returns empty dict."""
     if os.path.exists(FINAL_DATASET_FILE):
         try:
             with open(FINAL_DATASET_FILE, 'r', encoding='utf-8') as f:
@@ -59,7 +54,6 @@ def load_or_create_dataset():
     return {}
 
 def save_dataset(dataset):
-    """Saves the global dataset to JSON."""
     with open(FINAL_DATASET_FILE, 'w', encoding='utf-8') as f:
         json.dump(dataset, f, indent=4)
 
@@ -69,13 +63,11 @@ def main():
         os.makedirs(FINAL_IMAGES_DIR)
         print(f"[System] Created final image folder: {FINAL_IMAGES_DIR}")
 
-    # 1. Initialize AI Engines
-    print("[System] Initializing Text AI Judge...")
+    print("[System] Initializing AI Engines...")
     kb_engine = QuantumKnowledgeBase()
-    judge = CircuitJudge(threshold=0.25) # Set your threshold here
+    judge = CircuitJudge(threshold=0.25)
     vision_brain = VisionAgent()
 
-    # 2. Load Paper List
     if not os.path.exists(PAPER_LIST_FILE):
         print(f"[Error] File not found: {PAPER_LIST_FILE}")
         return
@@ -85,18 +77,15 @@ def main():
         print("No papers found.")
         return
 
-    # Apply Batch Slicing
     target_papers = all_papers[START_INDEX:END_INDEX] if END_INDEX else all_papers[START_INDEX:]
     print(f"[System] Processing {len(target_papers)} papers...\n")
 
     global_dataset = load_or_create_dataset()
     total_circuits_collected = len(global_dataset)
     
-    # 3. Main Loop
     with tqdm(total=len(target_papers), desc="Processing", unit="paper") as pbar:
         
         for paper_id in target_papers:
-            # A. Download (Uses the cache check internally)
             pdf_path = download_arxiv_paper(paper_id)
             
             if not pdf_path:
@@ -105,24 +94,15 @@ def main():
                 continue
 
             valid_circuit_count = 0
-            location_tags = [] # Stores "Pg1_Fig2"
+            location_tags = [] 
             
             try:
                 parser = QuantumPaperParser(pdf_path, paper_id, kb_engine)
-                
-                # C. Extract Metadata & Text-Based Filter
                 raw_metadata, clean_text = parser.extract_metadata()
-                # If you want to use vision, you must extract images FIRST
                 saved_figures_map = parser.extract_figures() 
                 
-                final_metadata = []
                 if len(clean_text) < 500:
-                    pbar.write(f"[CRITICAL] {paper_id}: Text is empty/too short! ({len(clean_text)} chars). Download might be corrupt.")
-                # Check if we are finding captions
-                if len(raw_metadata) == 0:
-                    pbar.write(f"[CRITICAL] {paper_id}: Found 0 captions. Regex issue in utils.py?")
-                else:
-                    pbar.write(f"[Debug] {paper_id}: Found {len(raw_metadata)} captions.")
+                    pbar.write(f"[CRITICAL] {paper_id}: Text too short.")
 
                 for item in raw_metadata:
                     caption = item.get('caption_text', '').strip()
@@ -131,94 +111,87 @@ def main():
                     if len(caption) < 10: 
                         continue
                     
+                    # 1. Text Analysis
                     caption_emb = judge.model.encode(caption, convert_to_tensor=True)
                     text_score = util.cos_sim(judge.anchor_embedding, caption_emb).item()
                     
-                    # --- 2. Decision Logic ---
-                    is_kept = False
-                    
-                    hybrid_score = text_score # Default to text score if vision fails
-                    if text_score > 0.15:
-                        pbar.write(f"   [Check] Fig{fig_num} | Text Score: {text_score:.3f}")
-
                     lookup_key = str(fig_num).strip()
                     img_path = saved_figures_map.get(lookup_key)
-                    
-                    pbar.write(f"----------> image path: {img_path}")
 
-                    if img_path and os.path.exists(img_path):
-                        # Ask the Vision Model
-                        vision_res = vision_brain.analyze_circuit(img_path, caption)
-                        visual_score = vision_res['visual_score']
-                        hybrid_score = (text_score * 0.6) + (visual_score * 0.4)
-                        pbar.write(f"       -> Vision Analysis: {vision_res['analysis'][:50]}... (Score: {visual_score})")
-                        pbar.write(f"       -> Hybrid Score: {hybrid_score:.3f}")
-                        if hybrid_score > 0.35:
-                            is_kept = True
-                            # Save the rich description!
-                            item['vision_description'] = vision_res['analysis']
-                            pbar.write(f"   [Found] Fig{fig_num} | Hybrid: {hybrid_score:.2f} | {vision_res['analysis'][:40]}...")
+                    is_kept = False
+                    hybrid_score = text_score 
                     
+                    # 2. Vision Analysis (Only if image exists)
+                    if img_path and os.path.exists(img_path):
+                        # Optimization: Only run expensive vision if text score is vaguely promising (>0.10)
+                        if text_score > 0.10: 
+                            vision_res = vision_brain.analyze_circuit(img_path, caption)
+                            visual_score = vision_res['visual_score']
+                            hybrid_score = (text_score * 0.6) + (visual_score * 0.4)
+                            
+                            if hybrid_score > 0.35:
+                                is_kept = True
+                                item['vision_description'] = vision_res['analysis']
+                        else:
+                            # Text score too low, skip vision to save time/tokens
+                            hybrid_score = text_score 
                     else:
-                        # Fallback: If image missing, rely strictly on text
+                        # Fallback: Text only
                         if text_score > 0.45:
                             is_kept = True
-                            pbar.write(f"       -> [Kept-TextOnly] High conf ({text_score:.3f}) missing image.")
                     
-                    if is_kept and img_path:
+                    # --- 3. LOGGING (Record Score for CSV) ---
+                    # We format it like: Pg1_Fig2(0.88) or Pg1_Fig2(REJECT:0.12)
+                    status_str = "" if is_kept else "REJECT:"
+                    tag = f"Pg{item.get('page_number','?')}_Fig{fig_num}({status_str}{hybrid_score:.2f})"
+                    location_tags.append(tag)
 
-                        filename = os.path.basename(img_path)
-                        final_img_path = os.path.join(FINAL_IMAGES_DIR, filename)
-                        
-                        shutil.copy2(img_path, final_img_path)
-                        
+                    # --- 4. SAVING ---
+                    if is_kept:
+                        # Prepare image path
+                        final_filename = f"{paper_id}_Fig{fig_num}.png" # Better naming
+                        if img_path:
+                            final_filename = os.path.basename(img_path)
+                            final_img_path = os.path.join(FINAL_IMAGES_DIR, final_filename)
+                            shutil.copy2(img_path, final_img_path)
+
                         dataset_entry = {
                             "arxiv_number": str(item.get('arxiv_number', paper_id)),
                             "page_number": int(item.get('page_number', 0)),
                             "figure_number": int(item.get('figure_number', 0)),
-                            "quantum_gates": item.get('quantum_gates', []), 
-                            "quantum_problem": item.get('quantum_problem', "Unknown"),
-                            "descriptions": item.get('descriptions', []),
-                            "text_positions": item.get('text_positions', []),
-                            # Extra AI Metadata (Optional but good for report)
                             "caption_text": caption,
+                            "ai_score": hybrid_score,
                             "ai_vision_analysis": item.get('vision_description', "")
                         }
                         
-                        global_dataset[filename] = dataset_entry
-
+                        global_dataset[final_filename] = dataset_entry
                         valid_circuit_count += 1
-                        
-                        tag = f"Pg{item.get('page_number','?')}_Fig{fig_num}"
-                        location_tags.append(tag)
+                        pbar.write(f"   [Saved] {final_filename} (Score: {hybrid_score:.2f})")
 
-                        pbar.write(f"   [Saved] {filename}")
-
-                # E. Save JSON Dataset
-                if valid_circuit_count > 0:
-                    save_dataset(global_dataset)
-                
                 parser.close()
                 
             except Exception as e:
                 pbar.write(f"[Error] {paper_id}: {e}")
-                location_tags.append("Error")
+                location_tags.append(f"Error: {str(e)[:20]}")
 
-            # F. Log to CSV
+            # Save incrementally if we found something new
+            if valid_circuit_count > 0:
+                save_dataset(global_dataset)
+
+            # Log to CSV (Now includes scores in the tags!)
             locations_str = "; ".join(location_tags)
             update_csv_log(CSV_OUTPUT_FILE, paper_id, valid_circuit_count, locations_str)
-            total_circuits_collected = len(global_dataset)
             
-            # G. Stop Condition
+            total_circuits_collected = len(global_dataset)
             if total_circuits_collected >= 250:
                 pbar.write("[Success] Reached 250 images. Stopping early.")
                 break
 
-            # H. Sleep (Politeness)
-            sleep_time = random.uniform(3, 4)
-            pbar.set_postfix({"Found": total_circuits_collected, "Last": f"{sleep_time:.1f}s"})
-            time.sleep(sleep_time)
             pbar.update(1)
+
+    # --- FINAL SAFETY SAVE ---
+    print(f"[System] Loop finished. Saving global dataset with {len(global_dataset)} entries.")
+    save_dataset(global_dataset)
 
 if __name__ == "__main__":
     main()
