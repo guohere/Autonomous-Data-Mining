@@ -127,15 +127,12 @@ def main():
 
                     # 2. Vision Analysis (Now returns Real Confidence)
                     # The "threshold" logic is inside vision_agent.py (default < 0.5)
-                    analysis = vision.analyze_circuit(fig['image_path'], fig['caption'])
                     
                     # LOGGING THE SCORE
-                    real_score = analysis.get('confidence', 0.0)
+                    real_score = vision.get_classification_score(fig['image_path'], fig['caption'])
                     debug_entry['confidence'] = round(real_score, 4)
-                    debug_entry['model_output'] = analysis.get('raw_text', str(analysis))
                     
-                    if analysis.get('is_circuit', False):
-                        # --- ACCEPTED (High Score) ---
+                    if real_score > 0.75:
                         debug_entry['status'] = "ACCEPTED"
                         
                         descriptions, positions = miner.extract_context(full_text, fig['figure_number'])
@@ -168,8 +165,11 @@ def main():
                         with open(config.FINAL_JSON_PATH, 'w') as f:
                             json.dump(dataset, f, indent=4)
                     else:
-                        # --- REJECTED (Low Score) ---
+                        # -----------------------------------------------------
+                        # REJECTED (Low Score)
+                        # -----------------------------------------------------
                         debug_entry['status'] = f"REJECTED_LOW_CONF ({real_score:.2f})"
+                        debug_entry['model_output'] = "Skipped Detail Extraction"
                         try: os.remove(fig['image_path'])
                         except: pass
 
