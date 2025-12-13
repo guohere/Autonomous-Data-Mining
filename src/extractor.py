@@ -1,56 +1,117 @@
-import layoutparser as lp
+from ultralytics import YOLO
 import cv2
 import numpy as np
-from pdf2image import convert_from_path
+import pypdfium2 as pdfium
 import os
+from huggingface_hub import hf_hub_download
 
 class FigureExtractor:
     def __init__(self):
-        print("[Extractor] Loading PubLayNet Model...")
-        # Deep Learning model for Document Layout Analysis
-        self.model = lp.Detectron2LayoutModel(
-            config_path='lp://PubLayNet/mask_rcnn_X_101_32x8d_FPN_3x/config',
-            extra_config=["MODEL.ROI_HEADS.SCORE_THRESH_TEST", 0.65],
-            label_map={0: "Text", 1: "Title", 2: "List", 3: "Table", 4: "Figure"}
-        )
+        print("[Extractor] Initializing YOLOv8 (DocLayNet)...")
+        
+        # 1. Define Model Name and File
+        self.model_file = "yolov8m-doclaynet.pt"
+        self.repo_id = "hantian/yolo-doclaynet"
+        
+        # 2. Check or Download
+        if not os.path.exists(self.model_file):
+            print(f"[Extractor] Model not found locally. Downloading from HuggingFace...")
+            try:
+                hf_hub_download(
+                    repo_id=self.repo_id,
+                    filename=self.model_file,
+                    local_dir="." # Save to current directory
+                )
+                print("[Extractor] Download complete.")
+            except Exception as e:
+                print(f"[Extractor] Download Failed: {e}")
+                print("[Extractor] Falling back to standard YOLOv8n (Results may be poor).")
+                self.model_file = "yolov8n.pt"
+
+        # 3. Load Model
+        try:
+            self.model = YOLO(self.model_file)
+        except Exception as e:
+            print(f"[Extractor] Failed to load model: {e}")
+            raise e
+
+        # Classes we care about in DocLayNet
+        self.target_labels = ['Picture', 'Figure', 'Image']
 
     def extract_figures(self, pdf_path, output_folder):
+        """
+        Extracts figures using YOLOv8 + PyPDFium2.
+        Returns list of dicts with image paths and metadata.
+        """
+        if not os.path.exists(output_folder):
+            os.makedirs(output_folder)
+
         filename = os.path.basename(pdf_path).replace(".pdf", "")
         results = []
-        
-        try:
-            # 200 DPI is a good balance of speed vs quality for OCR/VLM
-            images = convert_from_path(pdf_path, dpi=200) 
-        except Exception as e:
-            print(f"[Extract Error] {e}")
-            return []
+        pdf = None
 
-        for i, image in enumerate(images):
-            image_np = np.array(image)
+        try:
+            # Open PDF
+            pdf = pdfium.PdfDocument(pdf_path)
+            n_pages = len(pdf)
             
-            # Detect Layout
-            layout = self.model.detect(image_np)
-            
-            # Get only Figure blocks
-            figure_blocks = lp.Layout([b for b in layout if b.type == 'Figure'])
-            
-            for j, block in enumerate(figure_blocks):
-                # Crop
-                segment = block.crop_image(image_np)
+            # Process page by page
+            for i in range(n_pages):
+                page = pdf[i]
+                # Scale 3 ~= 200 DPI
+                pil_image = page.render(scale=3).to_pil()
                 
-                save_name = f"{filename}_p{i+1}_fig{j+1}.png"
-                save_path = os.path.join(output_folder, save_name)
-                
-                # Save as RGB
-                cv2.imwrite(save_path, cv2.cvtColor(segment, cv2.COLOR_RGB2BGR))
-                
-                # Basic caption placeholder
-                # (Real caption extraction usually requires OCR or mapping back to PDF text)
-                results.append({
-                    "image_path": save_path,
-                    "page": i+1,
-                    "figure_number": j+1,
-                    "caption": f"Figure {j+1} from Page {i+1}" 
-                })
+                # Convert to CV2 (BGR)
+                img_np = cv2.cvtColor(np.array(pil_image), cv2.COLOR_RGB2BGR)
+                height, width, _ = img_np.shape
+
+                # Run Inference
+                yolo_results = self.model(img_np, verbose=False, conf=0.25)
+
+                fig_count = 0
+                for result in yolo_results:
+                    boxes = result.boxes.data.cpu().numpy()
+                    
+                    for box in boxes:
+                        x1, y1, x2, y2, conf, cls = box
+                        label = self.model.names[int(cls)]
+                        
+                        if label in self.target_labels:
+                            # --- FORMULA FILTER ---
+                            box_w = x2 - x1
+                            box_h = y2 - y1
+                            aspect_ratio = box_w / box_h
+                            
+                            # Filter small noise or wide ribbons (formulas)
+                            if box_w < 50 or box_h < 50 or aspect_ratio > 10:
+                                continue
+                            # ----------------------
+
+                            fig_count += 1
+                            
+                            # Safe Crop
+                            x1, y1 = max(0, int(x1)), max(0, int(y1))
+                            x2, y2 = min(width, int(x2)), min(height, int(y2))
+                            
+                            crop = img_np[y1:y2, x1:x2]
+                            
+                            save_name = f"{filename}_p{i+1}_fig{fig_count}.png"
+                            save_path = os.path.join(output_folder, save_name)
+                            
+                            cv2.imwrite(save_path, crop)
+                            
+                            results.append({
+                                "image_path": save_path,
+                                "page": i + 1,
+                                "figure_number": fig_count,
+                                "caption": f"Page {i+1} Figure {fig_count}" # Placeholder
+                            })
+
+        except Exception as e:
+            print(f"[Extract Error] {filename}: {e}")
+        
+        finally:
+            if pdf:
+                pdf.close() # Prevent memory leaks
                 
         return results

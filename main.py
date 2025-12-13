@@ -7,13 +7,17 @@ from tqdm import tqdm
 
 import config
 from src.downloader import download_paper, USER_AGENT
-from src.extractor import FigureExtractor     # Visual Cropping
-from src.vision_agent import VisionAgent      # VLM Analysis
-from src.text_miner import TextMiner          # <--- RE-ADDED
-from src.pdf_processor import PDFProcessor    # <--- RE-ADDED (Need this for full_text)
+from src.extractor import FigureExtractor     # <-- New Robust Extractor
+from src.vision_agent import VisionAgent      
+from src.text_miner import TextMiner          
+from src.pdf_processor import PDFProcessor    
 
 # --- CONFIGURATION ---
 DEBUG_LOG_PATH = "debug_log.json"
+
+# [NEW] Control Flag
+RERUN_MODE = True  # <--- SET TO TRUE TO RESTART EVERYTHING
+
 NEGATIVE_KEYWORDS = [
     "plot", "graph", "performance", "error rate", 
     "fidelity", "learning curve", "confusion matrix",
@@ -34,7 +38,7 @@ def save_debug(entry):
         except: pass
 
 def main():
-    print("--- Starting Project Exam 63 (Full Pipeline: Vision + Text Mining) ---")
+    print(f"--- Starting Project Exam 63 (Rerun Mode: {RERUN_MODE}) ---")
     
     # 1. Load Resources
     if not os.path.exists(config.PAPER_LIST_PATH):
@@ -44,24 +48,30 @@ def main():
     with open(config.PAPER_LIST_PATH, 'r') as f:
         paper_list = [line.strip() for line in f if line.strip()]
 
-    # 2. Resume Capability
+    # 2. Resume Logic
     dataset = {}
-    if os.path.exists(config.FINAL_JSON_PATH):
+    already_mined_ids = set()
+
+    if not RERUN_MODE and os.path.exists(config.FINAL_JSON_PATH):
+        # RESUME: Load existing data
         with open(config.FINAL_JSON_PATH, 'r') as f:
             dataset = json.load(f)
-    
-    # Check what we already have (using arxiv_id or arxiv_number)
-    already_mined_ids = set()
-    for item in dataset.values():
-        pid = item.get('arxiv_number') or item.get('arxiv_id')
-        if pid: already_mined_ids.add(pid)
         
-    print(f"[Resume] Found {len(already_mined_ids)} papers already completed.")
+        for item in dataset.values():
+            pid = item.get('arxiv_number') or item.get('arxiv_id')
+            if pid: already_mined_ids.add(pid)
+        print(f"[Resume] Loaded {len(dataset)} items. Skipping {len(already_mined_ids)} papers.")
+    else:
+        # RESTART: Start fresh
+        print("[Restart] Starting fresh. Ignoring previous dataset.")
+        # Optional: Backup old file?
+        if os.path.exists(config.FINAL_JSON_PATH):
+            os.rename(config.FINAL_JSON_PATH, config.FINAL_JSON_PATH + ".bak")
 
     # 3. Initialize Modules
-    extractor = FigureExtractor() # LayoutParser (Images)
-    vision = VisionAgent()        # Qwen2-VL (Analysis)
-    miner = TextMiner()           # Regex (Context)
+    extractor = FigureExtractor() 
+    vision = VisionAgent()        
+    miner = TextMiner()           
     
     session = requests.Session()
     session.headers.update({"User-Agent": USER_AGENT})
@@ -69,14 +79,15 @@ def main():
     paper_counts = {} 
     paper_details = {}
     total_extracted = len(dataset)
-    paper_list_test = paper_list[50: 90]
+    paper_list_test = paper_list[50 :100]
     try:
         for paper_id in tqdm(paper_list_test, desc="Processing Papers"):
             
             if total_extracted >= config.TARGET_IMAGES:
                 break
 
-            if paper_id in already_mined_ids:
+            # Skip if we already did this paper (Only if NOT rerunning)
+            if not RERUN_MODE and paper_id in already_mined_ids:
                 continue 
             
             pdf_path = download_paper(paper_id, session=session)
@@ -88,15 +99,14 @@ def main():
             valid_count = 0
             current_paper_figs = []
             
-            # Initialize Text Processor for this paper
-            # We need this to get 'full_text' for the miner
+            # Initialize Text Processor for full text mining
             pdf_processor = PDFProcessor(pdf_path) 
             
             try:
-                # A. Get Full Text (for Mining)
+                # A. Get Full Text 
                 full_text = pdf_processor.get_full_text()
                 
-                # B. Get Figures (Visual Crop)
+                # B. Get Figures (Using the new Robust Extractor)
                 figures = extractor.extract_figures(pdf_path, "./extracted_figures")
                 
                 for fig in figures:
@@ -112,7 +122,7 @@ def main():
                     if any(k in caption_lower for k in NEGATIVE_KEYWORDS):
                         debug_entry['status'] = "REJECTED_KEYWORD"
                         save_debug(debug_entry)
-                        try: os.remove(fig['image_path']) 
+                        try: os.remove(fig['image_path'])
                         except: pass
                         continue
 
@@ -124,8 +134,6 @@ def main():
                         debug_entry['status'] = "ACCEPTED"
                         
                         # --- TEXT MINING STEP ---
-                        # Now that we know it's a circuit, let's mine the text!
-                        # fig['figure_number'] corresponds to the index (1, 2, 3...)
                         descriptions, positions = miner.extract_context(full_text, fig['figure_number'])
                         
                         entry_key = os.path.basename(fig['image_path'])
@@ -135,14 +143,9 @@ def main():
                             "page_number": fig['page'],
                             "figure_number": fig['figure_number'],
                             "caption": fig['caption'],
-                            
-                            # Vision Results
                             "analysis": analysis,
-                            
-                            # Text Mining Results
-                            "descriptions": descriptions,   # <--- The context snippets
-                            "text_positions": positions,    # <--- Character indices
-                            
+                            "descriptions": descriptions,   
+                            "text_positions": positions,    
                             "hybrid_score": analysis.get('confidence', 1.0)
                         }
                         
@@ -154,7 +157,7 @@ def main():
                             json.dump(dataset, f, indent=4)
                     else:
                         debug_entry['status'] = "REJECTED_VLM"
-                        try: os.remove(fig['image_path']) 
+                        try: os.remove(fig['image_path'])
                         except: pass
 
                     save_debug(debug_entry)
@@ -163,7 +166,6 @@ def main():
                 print(f"[Error] {paper_id}: {e}")
                 paper_counts[paper_id] = 0
             finally:
-                # Cleanup text processor
                 pdf_processor.close() 
 
             paper_counts[paper_id] = valid_count
