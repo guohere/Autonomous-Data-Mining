@@ -70,9 +70,17 @@ def main():
                 figures = processor.extract_figures()
                 
                 for fig in figures:
-                    # Fast Filter: Text Check (Heuristic to save GPU time)
+
+                    if not os.path.exists(fig['image_path']):
+                             # Sometimes extraction fails silently or path is wrong
+                            continue
+
+                    # Fast Filter: Text Check
                     if not kb.is_potential_circuit_caption(fig['caption']):
-                        os.remove(fig['image_path']) # Clean up invalid images immediately
+                        try:
+                            os.remove(fig['image_path']) 
+                        except OSError:
+                            pass
                         continue
                     
                     # Slow Filter: Vision AI (Strict requirement for quality) [cite: 48]

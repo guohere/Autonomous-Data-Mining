@@ -52,6 +52,8 @@ class PDFProcessor:
                     
                     img = Image.open(io.BytesIO(pix.tobytes("png")))
                     img.save(save_path)
+
+                    
                     
                     figures.append({
                         "image_path": save_path,

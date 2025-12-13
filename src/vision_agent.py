@@ -2,6 +2,7 @@ import torch
 from transformers import Qwen2VLForConditionalGeneration, AutoProcessor, BitsAndBytesConfig
 from PIL import Image
 import config
+import os
 
 class VisionAgent:
     def __init__(self):
@@ -21,6 +22,11 @@ class VisionAgent:
         """
         Returns dictionary with: is_circuit (bool), gates (list), problem (str).
         """
+
+        if not os.path.exists(image_path):
+            print(f"[Vision Warning] File not found: {image_path}")
+            return {"is_circuit": False, "problem": "File Missing"}
+        
         prompt = f"""
         Caption: "{caption}"
         Task: Analyze if this image is a QUANTUM CIRCUIT diagram.
@@ -32,6 +38,9 @@ class VisionAgent:
         
         try:
             image = Image.open(image_path)
+            if image.mode != "RGB":
+                image = image.convert("RGB")
+                
             messages = [
                 {"role": "user", "content": [
                     {"type": "image", "image": image},
