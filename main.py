@@ -115,6 +115,7 @@ def main():
                     # Slow Filter: Vision AI (Strict requirement for quality) [cite: 48]
                     analysis = vision.analyze(fig['image_path'], fig['caption'])
                     
+                    caption_lower = fig['caption'].lower()
 
                     has_negative = any(k in caption_lower for k in NEGATIVE_KEYWORDS)
                     if has_negative:
@@ -125,7 +126,6 @@ def main():
                             except: pass
                             continue
                     # Hybrid Check: Weak visual (0.45-0.80) + Strong Keywords
-                    caption_lower = fig['caption'].lower()
                     has_strong_keyword = any(k in caption_lower for k in ["quantum circuit", "gate sequence", "qubit line"])
                     visual_score = analysis.get('score', 0.0)
                     is_visually_certain = visual_score >= HIGH_CONFIDENCE_THRESHOLD
