@@ -2,21 +2,23 @@ import csv
 import json
 import os
 import requests
+import shutil
 from datetime import datetime
 from tqdm import tqdm
 
 import config
 from src.downloader import download_paper, USER_AGENT
-from src.extractor import FigureExtractor     # <-- New Robust Extractor
-from src.vision_agent import VisionAgent      
-from src.text_miner import TextMiner          
-from src.pdf_processor import PDFProcessor    
+from src.extractor import FigureExtractor
+from src.vision_agent import VisionAgent
+from src.text_miner import TextMiner
+from src.pdf_processor import PDFProcessor
 
 # --- CONFIGURATION ---
-DEBUG_LOG_PATH = "debug_log.json"
+TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M")
+DEBUG_LOG_PATH = f"debug_log_{TIMESTAMP}.json"
 
-# [NEW] Control Flag
-RERUN_MODE = True  # <--- SET TO TRUE TO RESTART EVERYTHING
+# Set to True to re-scan everything. False to resume.
+RERUN_MODE = True 
 
 NEGATIVE_KEYWORDS = [
     "plot", "graph", "performance", "error rate", 
@@ -38,9 +40,8 @@ def save_debug(entry):
         except: pass
 
 def main():
-    print(f"--- Starting Project Exam 63 (Rerun Mode: {RERUN_MODE}) ---")
+    print(f"--- Starting Project Exam {config.EXAM_ID} (Probabilistic Mode) ---")
     
-    # 1. Load Resources
     if not os.path.exists(config.PAPER_LIST_PATH):
         print(f"Error: Put paper list in {config.PAPER_LIST_PATH}")
         return
@@ -48,27 +49,24 @@ def main():
     with open(config.PAPER_LIST_PATH, 'r') as f:
         paper_list = [line.strip() for line in f if line.strip()]
 
-    # 2. Resume Logic
+    # Resume/Restart Logic
     dataset = {}
     already_mined_ids = set()
 
-    if not RERUN_MODE and os.path.exists(config.FINAL_JSON_PATH):
-        # RESUME: Load existing data
-        with open(config.FINAL_JSON_PATH, 'r') as f:
-            dataset = json.load(f)
-        
-        for item in dataset.values():
-            pid = item.get('arxiv_number') or item.get('arxiv_id')
-            if pid: already_mined_ids.add(pid)
-        print(f"[Resume] Loaded {len(dataset)} items. Skipping {len(already_mined_ids)} papers.")
-    else:
-        # RESTART: Start fresh
-        print("[Restart] Starting fresh. Ignoring previous dataset.")
-        # Optional: Backup old file?
+    if RERUN_MODE:
         if os.path.exists(config.FINAL_JSON_PATH):
-            os.rename(config.FINAL_JSON_PATH, config.FINAL_JSON_PATH + ".bak")
+            shutil.copy(config.FINAL_JSON_PATH, config.FINAL_JSON_PATH + ".bak")
+            dataset = {}
+    else:
+        if os.path.exists(config.FINAL_JSON_PATH):
+            with open(config.FINAL_JSON_PATH, 'r') as f:
+                dataset = json.load(f)
+            for item in dataset.values():
+                pid = item.get('arxiv_id')
+                if pid: already_mined_ids.add(pid)
+            print(f"[Resume] Loaded {len(dataset)} items.")
 
-    # 3. Initialize Modules
+    # Initialize Modules
     extractor = FigureExtractor() 
     vision = VisionAgent()        
     miner = TextMiner()           
@@ -79,14 +77,14 @@ def main():
     paper_counts = {} 
     paper_details = {}
     total_extracted = len(dataset)
-    paper_list_test = paper_list[0 :100]
+    
     try:
-        for paper_id in tqdm(paper_list_test, desc="Processing Papers"):
+        for paper_id in tqdm(paper_list, desc="Processing Papers"):
             
             if total_extracted >= config.TARGET_IMAGES:
+                print(f"\n[Goal Reached] Collected {total_extracted} images.")
                 break
 
-            # Skip if we already did this paper (Only if NOT rerunning)
             if not RERUN_MODE and paper_id in already_mined_ids:
                 continue 
             
@@ -99,25 +97,23 @@ def main():
             valid_count = 0
             current_paper_figs = []
             
-            # Initialize Text Processor for full text mining
+            # Init Text Processor (for mining descriptions later)
             pdf_processor = PDFProcessor(pdf_path) 
             
             try:
-                # A. Get Full Text 
                 full_text = pdf_processor.get_full_text()
-                
-                # B. Get Figures (Using the new Robust Extractor)
-                figures = extractor.extract_figures(pdf_path, "./extracted_figures")
+                figures = extractor.extract_figures(pdf_path, config.FINAL_IMAGE_DIR)
                 
                 for fig in figures:
                     debug_entry = {
                         "paper_id": paper_id,
                         "figure": f"Fig {fig['figure_number']}",
-                        "status": "REJECTED",
+                        "status": "PENDING",
+                        "confidence": 0.0,
                         "model_output": ""
                     }
 
-                    # C. Fast Caption Filter
+                    # 1. Fast Keyword Filter
                     caption_lower = fig['caption'].lower()
                     if any(k in caption_lower for k in NEGATIVE_KEYWORDS):
                         debug_entry['status'] = "REJECTED_KEYWORD"
@@ -126,16 +122,20 @@ def main():
                         except: pass
                         continue
 
-                    # D. VLM Analysis
+                    # 2. Vision Analysis (Now returns Real Confidence)
+                    # The "threshold" logic is inside vision_agent.py (default < 0.5)
                     analysis = vision.analyze_circuit(fig['image_path'], fig['caption'])
+                    
+                    # LOGGING THE SCORE
+                    real_score = analysis.get('confidence', 0.0)
+                    debug_entry['confidence'] = round(real_score, 4)
                     debug_entry['model_output'] = analysis.get('raw_text', str(analysis))
                     
                     if analysis.get('is_circuit', False):
+                        # --- ACCEPTED (High Score) ---
                         debug_entry['status'] = "ACCEPTED"
                         
-                        # --- TEXT MINING STEP ---
                         descriptions, positions = miner.extract_context(full_text, fig['figure_number'])
-                        
                         entry_key = os.path.basename(fig['image_path'])
                         
                         dataset[entry_key] = {
@@ -143,20 +143,20 @@ def main():
                             "page_number": fig['page'],
                             "figure_number": fig['figure_number'],
                             "caption": fig['caption'],
-                            "analysis": analysis,
+                            "analysis": analysis,        # Contains 'gates', 'algorithm'
                             "descriptions": descriptions,   
-                            "text_positions": positions,    
-                            "hybrid_score": analysis.get('confidence', 1.0)
+                            "hybrid_score": real_score   # Save the probability!
                         }
                         
                         valid_count += 1
                         total_extracted += 1
-                        current_paper_figs.append(f"Fig{fig['figure_number']}({analysis.get('algorithm', 'Unknown')})")
+                        current_paper_figs.append(f"Fig{fig['figure_number']}({real_score:.2f})")
                         
                         with open(config.FINAL_JSON_PATH, 'w') as f:
                             json.dump(dataset, f, indent=4)
                     else:
-                        debug_entry['status'] = "REJECTED_VLM"
+                        # --- REJECTED (Low Score) ---
+                        debug_entry['status'] = f"REJECTED_LOW_CONF ({real_score:.2f})"
                         try: os.remove(fig['image_path'])
                         except: pass
 
@@ -172,14 +172,13 @@ def main():
             paper_details[paper_id] = "; ".join(current_paper_figs) if current_paper_figs else "None"
             
             if valid_count > 0:
-                tqdm.write(f"[Status] {paper_id}: Found {valid_count} circuits.")
+                tqdm.write(f"[Status] {paper_id}: +{valid_count} circuits.")
 
     finally:
         session.close()
 
     # Final CSV
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M")
-    csv_filename = f"paper_list_counts_{config.EXAM_ID}_{timestamp}.csv"
+    csv_filename = f"paper_list_counts_{config.EXAM_ID}_{TIMESTAMP}.csv"
     csv_path = os.path.join(os.path.dirname(config.CSV_OUTPUT_PATH), csv_filename)
 
     print(f"Writing CSV to {csv_path}...")
