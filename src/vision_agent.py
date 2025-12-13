@@ -100,7 +100,7 @@ class VisionAgent:
             score = self.get_classification_score(image, caption)
             
             # Filter Logic: If confidence is low, don't bother extracting
-            if score < 0.5: # Adjustable threshold
+            if score < 0.7: # Adjustable threshold
                 return {
                     "is_circuit": False,
                     "confidence": score,
