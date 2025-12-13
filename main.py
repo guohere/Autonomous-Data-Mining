@@ -79,7 +79,7 @@ def main():
     paper_counts = {} 
     paper_details = {}
     total_extracted = len(dataset)
-    paper_list_test = paper_list[50 :100]
+    paper_list_test = paper_list[0 :100]
     try:
         for paper_id in tqdm(paper_list_test, desc="Processing Papers"):
             

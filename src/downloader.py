@@ -1,24 +1,32 @@
 import os
 import time
-import random  # Import random for jitter
+import random 
 import requests
 import config
 
-# Keep your contact info, this is good practice
+# Identifying yourself helps avoid auto-bans.
+# Arxiv admins can see this in their logs and know you are a student, not a botnet.
 USER_AGENT = "StudentProject_Exam63/1.0 (mailto:x.guo@oth-aw.de)"
 
 def download_paper(paper_id, session=None):
     """
-    Downloads a paper from the ArXiv Export Mirror.
+    Downloads a paper from Arxiv with strict rate limiting to avoid bans.
+    Returns: Local file path if successful, None otherwise.
     """
+    # Clean ID (remove version v1/v2 if you want the latest, or keep it)
+    # usually "2305.10293" works best for the export mirror
     clean_id = paper_id.replace("arXiv:", "").strip()
+    
+    # Use the cache directory from your config
     save_path = os.path.join(config.PDF_CACHE_DIR, f"{clean_id}.pdf")
     
-    # --- 1. Smart Local Check ---
+    # --- 1. Smart Local Check (Instant) ---
     if os.path.exists(save_path):
-        if os.path.getsize(save_path) > 10000:
+        # Check if file is valid (not empty/corrupted)
+        if os.path.getsize(save_path) > 10000: # 10KB minimum
             return save_path
         else:
+            print(f"[Downloader] Found empty/corrupt file for {clean_id}. Deleting...")
             try:
                 os.remove(save_path)
             except OSError:
@@ -28,37 +36,43 @@ def download_paper(paper_id, session=None):
     should_close = False
     if session is None:
         session = requests.Session()
-        # Add a Referer to look more legitimate
-        session.headers.update({
-            "User-Agent": USER_AGENT,
-            "Referer": f"https://arxiv.org/abs/{clean_id}" 
-        })
         should_close = True
 
-    # !!! CRITICAL FIX: Use export.arxiv.org !!!
+    # Polite Headers
+    session.headers.update({
+        "User-Agent": USER_AGENT,
+        "Referer": f"https://arxiv.org/abs/{clean_id}" # Looks like you came from the abstract page
+    })
+
+    # Use export.arxiv.org (Dedicated mirror for bots/scrapers)
     url = f"https://export.arxiv.org/pdf/{clean_id}.pdf"
 
     try:
-        # --- 3. Randomized Delay (Jitter) ---
-        # Sleep 3 to 8 seconds. Randomness prevents pattern detection.
-        sleep_time = random.uniform(10, 15) 
+        # --- 3. Strict Safety Delay ---
+        # "15 seconds and more" -> Random between 15s and 25s
+        sleep_time = random.uniform(15, 25)
+        
+        # Optional: Print verify (can remove later)
+        # print(f"[Downloader] Waiting {sleep_time:.1f}s before fetching {clean_id}...") 
         time.sleep(sleep_time)
         
-        resp = session.get(url, timeout=30)
+        resp = session.get(url, timeout=45) # Increased timeout for slow mirrors
         
         if resp.status_code == 200 and 'application/pdf' in resp.headers.get('Content-Type', ''):
             with open(save_path, "wb") as f:
                 f.write(resp.content)
+            print(f"[Downloader] Saved {clean_id}")
             return save_path
             
-        elif resp.status_code == 403:
-            print(f"[BLOCKED] 403 Forbidden for {clean_id}.")
-            # If blocked, wait longer before the next try (Backoff)
-            time.sleep(60) 
+        elif resp.status_code == 403 or resp.status_code == 429:
+            # 403 = Forbidden, 429 = Too Many Requests
+            print(f"[BLOCKED] Server blocked {clean_id} (Status {resp.status_code}).")
+            print("!!! PAUSING FOR 5 MINUTES TO COOL DOWN !!!")
+            time.sleep(300) # 5 Minute Penalty Box
             return None
         
         else:
-            print(f"[Error] Status {resp.status_code} for {clean_id}")
+            print(f"[Downloader] Failed {clean_id} (Status {resp.status_code})")
             return None
             
     except Exception as e:
@@ -68,4 +82,3 @@ def download_paper(paper_id, session=None):
     finally:
         if should_close:
             session.close()
-            
