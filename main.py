@@ -203,7 +203,8 @@ def main():
 
             paper_counts[paper_id] = valid_count
             paper_details[paper_id] = "; ".join(current_paper_figs) if current_paper_figs else "None"
-
+            tqdm.write(f"[Status] {paper_id}: +{valid_count} new. Total Collected: {total_extracted}")
+            
     finally:
         session.close()
 
