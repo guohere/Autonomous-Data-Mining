@@ -72,3 +72,86 @@ class VisionAgent:
         except Exception as e:
             print(f"[Vision Error] {e}")
             return {"is_circuit": False, "problem": "Error"}
+        
+    def analyze_soft(self, image_path: str, caption: str) -> dict:
+        if not os.path.exists(image_path):
+            print(f"[Vision Warning] File not found: {image_path}")
+            return {"is_circuit": False, "score": 0.0, "problem": "File Missing"}
+        
+        # 1. Prompt Engineering: Force the "Yes/No" to be the FIRST token generated.
+        prompt = f"""
+        Caption: "{caption}"
+        
+        Question: Is this image a QUANTUM CIRCUIT diagram? 
+        Answer YES or NO immediately, then list the gates and the algorithm name.
+        
+        Format your answer exactly like this:
+        [Yes/No]
+        Gates: [List]
+        Algorithm: [Name]
+        """
+        
+        try:
+            image = Image.open(image_path)
+            if image.mode != "RGB":
+                image = image.convert("RGB")
+                
+            messages = [
+                {"role": "user", "content": [
+                    {"type": "image", "image": image},
+                    {"type": "text", "text": prompt}
+                ]}
+            ]
+            
+            # 2. Process Inputs
+            text_input = self.processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+            inputs = self.processor(text=[text_input], images=[image], padding=True, return_tensors="pt")
+            inputs = inputs.to(self.model.device)
+            
+            # 3. Generate with Scores
+            with torch.no_grad():
+                outputs = self.model.generate(
+                    **inputs, 
+                    max_new_tokens=150,
+                    return_dict_in_generate=True, # Required to access scores
+                    output_scores=True            # Required to get raw logits
+                )
+                
+            # --- CALCULATE SOFT PROBABILITY ---
+            
+            # outputs.scores is a tuple where each element is the logits for that generation step.
+            # We want the logits for the VERY FIRST token generated (index 0).
+            first_token_logits = outputs.scores[0][0] # Shape: [Vocab_Size]
+            
+            # Extract score (energy) for Yes and No
+            yes_score = first_token_logits[self.yes_token_id].item()
+            no_score = first_token_logits[self.no_token_id].item()
+            
+            # Calculate Probability of Yes vs (Yes + No)
+            # This normalizes it so Yes + No = 1.0
+            # Formula: e^Yes / (e^Yes + e^No)
+            visual_score = torch.softmax(torch.tensor([yes_score, no_score]), dim=0)[0].item()
+            
+            # ----------------------------------
+
+            # 4. Decode the text rest of the text
+            # Calculate input length to skip the prompt in decoding
+            input_len = inputs.input_ids.shape[1]
+            generated_ids = outputs.sequences[:, input_len:]
+            output_text = self.processor.batch_decode(generated_ids, skip_special_tokens=True)[0]
+            
+            # Simple text parsing for the other fields
+            problem = "Unknown"
+            if "Algorithm:" in output_text:
+                problem = output_text.split("Algorithm:")[1].split("\n")[0].strip()
+
+            return {
+                "is_circuit": visual_score > 0.8, # You can now use a threshold here!
+                "score": visual_score,            # The float value (e.g. 0.982)
+                "raw_text": output_text,
+                "problem": problem
+            }
+
+        except Exception as e:
+            print(f"[Vision Error] {e}")
+            return {"is_circuit": False, "score": 0.0, "problem": "Error"}

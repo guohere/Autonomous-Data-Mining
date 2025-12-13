@@ -12,6 +12,35 @@ from src.vision_agent import VisionAgent
 from src.text_miner import TextMiner
 from src.knowledge_base import KnowledgeBase
 
+HIGH_CONFIDENCE_THRESHOLD = 0.75  # Trust vision blindly above this
+LOW_CONFIDENCE_THRESHOLD = 0.45
+STRONG_KEYWORDS = [
+    # Explicit Types
+    "quantum circuit", "circuit diagram", "circuit schematic", "gate sequence",
+    "logical circuit", "pulse sequence", "ansatz", 
+    
+    # Components & Structure
+    "qubit", "qreg", "quantum register", "control line", "target line",
+    "measurement", "measure", "readout", "ancilla",
+    
+    # Specific Gate Names (Very strong signals)
+    "cnot", "controlled-not", "hadamard", "toffoli", "unitary", 
+    "pauli-x", "pauli-y", "pauli-z", "rotation gate", "phase gate",
+    
+    # Algorithms that imply circuits
+    "vqe", "qaoa", "qft", "quantum fourier transform", "grover", "shor", 
+    "teleportation", "error correction", "surface code", "stabilizer"
+]
+
+# 2. Negative Filters: Avoid confusion with other types of plots
+# e.g., "Bloch sphere" is quantum, but it's not a circuit diagram.
+NEGATIVE_KEYWORDS = [
+    "bloch sphere", "state tomography", "fidelity plot", 
+    "performance graph", "learning curve", "confusion matrix",
+    "neural network", "architecture overview" # often generic block diagrams
+]
+
+
 def main():
     # 1. Load Resources
     print("--- Starting Project Exam 63 ---")
@@ -41,7 +70,7 @@ def main():
     # --- NEW: INITIALIZE SESSION TO PREVENT BANS ---
     session = requests.Session()
     session.headers.update({"User-Agent": USER_AGENT})
-    debug_paper_list = paper_list[0: 50]
+    debug_paper_list = paper_list[0: 100]
 
     try:
         # 2. Strict Loop (Order is Mandatory) 
@@ -86,9 +115,25 @@ def main():
                     # Slow Filter: Vision AI (Strict requirement for quality) [cite: 48]
                     analysis = vision.analyze(fig['image_path'], fig['caption'])
                     
-                    if analysis['is_circuit']:
+
+                    has_negative = any(k in caption_lower for k in NEGATIVE_KEYWORDS)
+                    if has_negative:
+                        # Even if vision says yes, if caption says "Bloch Sphere", trust caption.
+                        # (Unless vision score is insanely high, e.g., >0.98)
+                        if visual_score < 0.95:
+                            try: os.remove(fig['image_path'])
+                            except: pass
+                            continue
+                    # Hybrid Check: Weak visual (0.45-0.80) + Strong Keywords
+                    caption_lower = fig['caption'].lower()
+                    has_strong_keyword = any(k in caption_lower for k in ["quantum circuit", "gate sequence", "qubit line"])
+                    visual_score = analysis.get('score', 0.0)
+                    is_visually_certain = visual_score >= HIGH_CONFIDENCE_THRESHOLD
+                    is_hybrid_valid = (visual_score >= LOW_CONFIDENCE_THRESHOLD) and has_strong_keyword
+
+                    if is_visually_certain or is_hybrid_valid:
                         # Mining Metadata Requirements [cite: 68-77]
-                        hybrid_score = analysis.get('visual_score', analysis.get('score', 1.0))
+                        #hybrid_score = analysis.get('visual_score', analysis.get('score', 1.0))
 
                         descriptions, positions = miner.extract_context(full_text, fig['number'])
                         
@@ -105,12 +150,12 @@ def main():
                             "quantum_problem": analysis['problem'], # [cite: 73]
                             "descriptions": descriptions,    # [cite: 74]
                             "text_positions": positions,      # [cite: 75]
-                            "hybrid_score": hybrid_score
+                            "visual score": visual_score
                         }
                         valid_count += 1
                         total_extracted += 1
                         
-                        current_paper_figs.append(f"Fig{fig['number']}({hybrid_score:.2f})")
+                        current_paper_figs.append(f"P{fig['page']}_Fig{fig['number']}({hybrid_score:.2f})")
                         # Periodic Save (Safety first)
                         with open(config.FINAL_JSON_PATH, 'w') as f:
                             json.dump(dataset, f, indent=4)
@@ -142,7 +187,7 @@ def main():
     print(f"Writing CSV to {csv_path}...")
     with open(csv_path, 'w', newline='') as f:
         writer = csv.writer(f)
-        writer.writerow(["Arxiv ID", "Extracted Images"]) # Header
+        writer.writerow(["Arxiv ID", "Extracted Images", "Details"]) # Header
         for pid in paper_list:
             # pid is guaranteed to be in paper_counts because we iterated paper_list
             count_val = paper_counts.get(pid, "")
