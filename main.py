@@ -12,38 +12,28 @@ from src.vision_agent import VisionAgent
 from src.text_miner import TextMiner
 from src.knowledge_base import KnowledgeBase
 
-HIGH_CONFIDENCE_THRESHOLD = 0.75  # Trust vision blindly above this
+# --- CONFIGURATION ---
+DEBUG_LOG_PATH = "debug_log.json" # <--- NEW: Stores all attempts
+HIGH_CONFIDENCE_THRESHOLD = 0.75 
 LOW_CONFIDENCE_THRESHOLD = 0.45
+
 STRONG_KEYWORDS = [
-    # Explicit Types
     "quantum circuit", "circuit diagram", "circuit schematic", "gate sequence",
-    "logical circuit", "pulse sequence", "ansatz", 
-    
-    # Components & Structure
-    "qubit", "qreg", "quantum register", "control line", "target line",
-    "measurement", "measure", "readout", "ancilla",
-    
-    # Specific Gate Names (Very strong signals)
-    "cnot", "controlled-not", "hadamard", "toffoli", "unitary", 
-    "pauli-x", "pauli-y", "pauli-z", "rotation gate", "phase gate",
-    
-    # Algorithms that imply circuits
-    "vqe", "qaoa", "qft", "quantum fourier transform", "grover", "shor", 
-    "teleportation", "error correction", "surface code", "stabilizer"
+    "logical circuit", "pulse sequence", "ansatz", "qubit", "qreg", "quantum register", 
+    "control line", "target line", "measurement", "measure", "readout", "ancilla",
+    "cnot", "controlled-not", "hadamard", "toffoli", "unitary", "pauli-x", 
+    "vqe", "qaoa", "qft", "shor", "surface code", "stabilizer"
 ]
 
-# 2. Negative Filters: Avoid confusion with other types of plots
-# e.g., "Bloch sphere" is quantum, but it's not a circuit diagram.
 NEGATIVE_KEYWORDS = [
     "bloch sphere", "state tomography", "fidelity plot", 
     "performance graph", "learning curve", "confusion matrix",
-    "neural network", "architecture overview" # often generic block diagrams
+    "neural network", "architecture overview"
 ]
 
-
 def main():
-    # 1. Load Resources
-    print("--- Starting Project Exam 63 ---")
+    print("--- Starting Project Exam 63 (Debug Mode) ---")
+    
     if not os.path.exists(config.PAPER_LIST_PATH):
         print(f"Error: Put your paper list in {config.PAPER_LIST_PATH}")
         return
@@ -51,42 +41,57 @@ def main():
     with open(config.PAPER_LIST_PATH, 'r') as f:
         paper_list = [line.strip() for line in f if line.strip()]
 
-    # Load existing dataset (if resuming)
+    # 1. Load existing dataset (Resume Capability)
     dataset = {}
     if os.path.exists(config.FINAL_JSON_PATH):
         with open(config.FINAL_JSON_PATH, 'r') as f:
             dataset = json.load(f)
+            
+    # Optimization: Build list of already processed IDs
+    already_mined_ids = set(item['arxiv_number'] for item in dataset.values())
+    print(f"[Resume] Found {len(already_mined_ids)} papers already completed.")
+
+    # --- NEW: DEBUG CONTAINER ---
+    debug_log = [] 
+    if os.path.exists(DEBUG_LOG_PATH):
+        try:
+            with open(DEBUG_LOG_PATH, 'r') as f:
+                debug_log = json.load(f)
+        except: pass
 
     # Initialize Modules
     vision = VisionAgent()
     miner = TextMiner()
     kb = KnowledgeBase()
+    
+    session = requests.Session()
+    session.headers.update({"User-Agent": USER_AGENT})
 
     # Track progress for CSV
     paper_counts = {} 
     paper_details = {}
     total_extracted = len(dataset)
-
-    # --- NEW: INITIALIZE SESSION TO PREVENT BANS ---
-    session = requests.Session()
-    session.headers.update({"User-Agent": USER_AGENT})
-    debug_paper_list = paper_list[0: 100]
+    
+    # Debug with 100 papers
+    debug_paper_list = paper_list[0:100]
 
     try:
-        # 2. Strict Loop (Order is Mandatory) 
         for paper_id in tqdm(debug_paper_list, desc="Processing Papers"):
             
-            # STOP Condition: Check if we have enough images [cite: 59]
+            # STOP Condition
             if total_extracted >= config.TARGET_IMAGES:
-                paper_counts[paper_id] = ""  # Leave blank for papers not looked into [cite: 64]
-                paper_details[paper_id] = ""
+                break
+
+            # OPTIMIZATION: Skip if done
+            if paper_id in already_mined_ids:
+                paper_counts[paper_id] = "Skipped"
+                paper_details[paper_id] = "Already in Dataset"
                 continue
             
-            # Download using the persistent session
+            # Download
             pdf_path = download_paper(paper_id, session=session)
-            
             if not pdf_path:
-                paper_counts[paper_id] = 0 # Failed download implies we looked but found nothing [cite: 65]
+                paper_counts[paper_id] = 0
                 paper_details[paper_id] = "Download Failed"
                 continue
 
@@ -99,102 +104,123 @@ def main():
                 figures = processor.extract_figures()
                 
                 for fig in figures:
+                    # Initialize Debug Entry for this Figure
+                    debug_entry = {
+                        "paper_id": paper_id,
+                        "figure": f"Fig {fig['number']}",
+                        "caption_start": fig['caption'][:50],
+                        "score": 0.0,
+                        "model_output": "", # <--- We will fill this
+                        "status": "REJECTED"
+                    }
 
                     if not os.path.exists(fig['image_path']):
-                             # Sometimes extraction fails silently or path is wrong
-                            continue
-
-                    # Fast Filter: Text Check
-                    if not kb.is_potential_circuit_caption(fig['caption']):
-                        try:
-                            os.remove(fig['image_path']) 
-                        except OSError:
-                            pass
                         continue
-                    
-                    # Slow Filter: Vision AI (Strict requirement for quality) [cite: 48]
+
+                    # 1. Fast Filter: Text
+                    # If it's totally irrelevant, we might not even run vision (optional)
+                    # For debugging, let's run vision on everything that passes basic check
+                    if not kb.is_potential_circuit_caption(fig['caption']):
+                        try: os.remove(fig['image_path']) 
+                        except: pass
+                        continue
+
+                    # 2. Vision Analysis
+                    # Expects analyze to return: {'score': float, 'raw_text': str, ...}
                     analysis = vision.analyze(fig['image_path'], fig['caption'])
                     
-                    caption_lower = fig['caption'].lower()
+                    visual_score = analysis.get('score', 0.0)
+                    raw_model_text = analysis.get('raw_text', '') # Capture the text!
+                    
+                    # Update Debug Entry
+                    debug_entry['score'] = round(visual_score, 4)
+                    debug_entry['model_output'] = raw_model_text
 
-                    has_negative = any(k in caption_lower for k in NEGATIVE_KEYWORDS)
-                    if has_negative:
-                        # Even if vision says yes, if caption says "Bloch Sphere", trust caption.
-                        # (Unless vision score is insanely high, e.g., >0.98)
+                    # 3. Decision Logic
+                    caption_lower = fig['caption'].lower()
+                    
+                    # A. Negative Check
+                    if any(k in caption_lower for k in NEGATIVE_KEYWORDS):
                         if visual_score < 0.95:
-                            try: os.remove(fig['image_path'])
+                            debug_entry['status'] = "REJECTED_NEGATIVE_KEYWORD"
+                            debug_log.append(debug_entry)
+                            try: os.remove(fig['image_path']) 
                             except: pass
                             continue
-                    # Hybrid Check: Weak visual (0.45-0.80) + Strong Keywords
-                    has_strong_keyword = any(k in caption_lower for k in ["quantum circuit", "gate sequence", "qubit line"])
-                    visual_score = analysis.get('score', 0.0)
+
+                    # B. Positive Check
+                    has_strong_keyword = any(k in caption_lower for k in STRONG_KEYWORDS)
+                    
                     is_visually_certain = visual_score >= HIGH_CONFIDENCE_THRESHOLD
                     is_hybrid_valid = (visual_score >= LOW_CONFIDENCE_THRESHOLD) and has_strong_keyword
 
                     if is_visually_certain or is_hybrid_valid:
-                        # Mining Metadata Requirements [cite: 68-77]
-                        #hybrid_score = analysis.get('visual_score', analysis.get('score', 1.0))
-
-                        descriptions, positions = miner.extract_context(full_text, fig['number'])
+                        # --- ACCEPTED ---
+                        debug_entry['status'] = "ACCEPTED"
                         
-                        # Combine caption and descriptions for better gate extraction
+                        descriptions, positions = miner.extract_context(full_text, fig['number'])
                         context_text = fig['caption'] + " " + " ".join(descriptions)
                         gates = kb.extract_gates_from_text(context_text)
                         
                         entry_key = os.path.basename(fig['image_path'])
                         dataset[entry_key] = {
-                            "arxiv_number": paper_id,        # [cite: 68]
-                            "page_number": fig['page'],      # [cite: 68]
-                            "figure_number": fig['number'],  # [cite: 68]
-                            "quantum_gates": gates,          # [cite: 72]
-                            "quantum_problem": analysis['problem'], # [cite: 73]
-                            "descriptions": descriptions,    # [cite: 74]
-                            "text_positions": positions,      # [cite: 75]
-                            "visual score": visual_score
+                            "arxiv_number": paper_id,
+                            "page_number": fig['page'],
+                            "figure_number": fig['number'],
+                            "quantum_gates": gates,
+                            "quantum_problem": analysis.get('problem', 'Unknown'),
+                            "descriptions": descriptions,
+                            "text_positions": positions,
+                            "visual_score": visual_score,
+                            "model_raw_text": raw_model_text # Save to main dataset too
                         }
+                        
                         valid_count += 1
                         total_extracted += 1
+                        current_paper_figs.append(f"Fig{fig['number']}({visual_score:.2f})")
                         
-                        current_paper_figs.append(f"P{fig['page']}_Fig{fig['number']}({hybrid_score:.2f})")
-                        # Periodic Save (Safety first)
+                        # Save Main Dataset
                         with open(config.FINAL_JSON_PATH, 'w') as f:
                             json.dump(dataset, f, indent=4)
                     else:
-                        os.remove(fig['image_path']) # Remove non-circuits
+                        # --- REJECTED (Low Score) ---
+                        debug_entry['status'] = "REJECTED_LOW_SCORE"
+                        try: os.remove(fig['image_path']) 
+                        except: pass
 
-                paper_counts[paper_id] = valid_count # Set count for this paper [cite: 63]
-
-                if current_paper_figs:
-                    paper_details[paper_id] = "; ".join(current_paper_figs)
-                else:
-                    paper_details[paper_id] = "None"
+                    # Save to Debug Log (Important!)
+                    debug_log.append(debug_entry)
 
             except Exception as e:
                 print(f"Error processing {paper_id}: {e}")
-                paper_counts[paper_id] = 0 # If error, assume 0 found [cite: 65]
+                paper_counts[paper_id] = 0
             finally:
                 processor.close()
+                
+            # Periodic Save of Debug Log (every paper)
+            with open(DEBUG_LOG_PATH, 'w') as f:
+                json.dump(debug_log, f, indent=4)
+
+            paper_counts[paper_id] = valid_count
+            paper_details[paper_id] = "; ".join(current_paper_figs) if current_paper_figs else "None"
 
     finally:
-        # Cleanup Session
         session.close()
 
+    # 3. Final CSV
     timestamp = datetime.now().strftime("%Y%m%d_%H%M")
     csv_filename = f"paper_list_counts_{config.EXAM_ID}_{timestamp}.csv"
     csv_path = os.path.join(os.path.dirname(config.CSV_OUTPUT_PATH), csv_filename)
 
-    # 3. Final CSV Generation [cite: 66]
     print(f"Writing CSV to {csv_path}...")
     with open(csv_path, 'w', newline='') as f:
         writer = csv.writer(f)
-        writer.writerow(["Arxiv ID", "Extracted Images", "Details"]) # Header
-        for pid in paper_list:
-            # pid is guaranteed to be in paper_counts because we iterated paper_list
-            count_val = paper_counts.get(pid, "")
-            detail_val = paper_details.get(pid, "")
-            writer.writerow([pid, count_val, detail_val])
+        writer.writerow(["Arxiv ID", "Extracted Images", "Details"])
+        for pid in paper_list: # Use original full list to ensure all rows exist
+            if pid in paper_counts:
+                writer.writerow([pid, paper_counts[pid], paper_details[pid]])
 
-    print("--- Done ---")
+    print(f"--- Done. Check {DEBUG_LOG_PATH} for model outputs ---")
 
 if __name__ == "__main__":
     main()
