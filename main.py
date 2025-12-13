@@ -12,6 +12,7 @@ from src.extractor import FigureExtractor
 from src.vision_agent import VisionAgent
 from src.text_miner import TextMiner
 from src.pdf_processor import PDFProcessor
+from src.ocr_agent import OCRAgent
 
 # --- CONFIGURATION ---
 TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M")
@@ -69,7 +70,8 @@ def main():
     # Initialize Modules
     extractor = FigureExtractor() 
     vision = VisionAgent()        
-    miner = TextMiner()           
+    miner = TextMiner()
+    ocr = OCRAgent()           
     
     session = requests.Session()
     session.headers.update({"User-Agent": USER_AGENT})
@@ -137,14 +139,25 @@ def main():
                         
                         descriptions, positions = miner.extract_context(full_text, fig['figure_number'])
                         entry_key = os.path.basename(fig['image_path'])
+                        paper_context_str = " ".join(descriptions)
+                        ocr_text = ocr.extract_text(fig['image_path'])
+
+                        details = vision.extract_details(
+                        fig['image_path'], 
+                        fig['caption'], 
+                        ocr_text, 
+                        paper_context_str
+                        )
                         
                         dataset[entry_key] = {
                             "arxiv_id": paper_id,
                             "page_number": fig['page'],
                             "figure_number": fig['figure_number'],
                             "caption": fig['caption'],
-                            "analysis": analysis,        # Contains 'gates', 'algorithm'
-                            "descriptions": descriptions,   
+                            "analysis": details, # Now contains smarter "algorithm" and "gates"
+                            "ocr_text": ocr_text,       # Contains 'gates', 'algorithm'
+                            "descriptions": descriptions, 
+                            "text_position": positions,  
                             "hybrid_score": real_score   # Save the probability!
                         }
                         
