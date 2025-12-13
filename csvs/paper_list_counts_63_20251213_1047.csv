@@ -1,52 +1,53 @@
-arXiv:2504.01914,0,None
-arXiv:2501.05616,0,None
-arXiv:2509.00912,0,None
-arXiv:2401.15614,0,None
-arXiv:2408.13387,0,None
+Arxiv ID,Extracted Images,Details
+arXiv:2504.01914,Skipped,Already in Dataset
+arXiv:2501.05616,Skipped,Already in Dataset
+arXiv:2509.00912,Skipped,Already in Dataset
+arXiv:2401.15614,Skipped,Already in Dataset
+arXiv:2408.13387,Skipped,Already in Dataset
 arXiv:2510.19508,0,None
-arXiv:2405.11375,0,None
+arXiv:2405.11375,Skipped,Already in Dataset
 arXiv:2402.18280,0,None
-arXiv:2401.01392,0,None
+arXiv:2401.01392,Skipped,Already in Dataset
 arXiv:2501.03777,0,None
-arXiv:2509.22200,0,None
-arXiv:2412.03872,0,None
-arXiv:2502.09081,0,None
+arXiv:2509.22200,Skipped,Already in Dataset
+arXiv:2412.03872,Skipped,Already in Dataset
+arXiv:2502.09081,Skipped,Already in Dataset
 arXiv:2501.08986,0,None
-arXiv:2406.19629,0,None
+arXiv:2406.19629,Skipped,Already in Dataset
 arXiv:2403.07575,0,None
 arXiv:2506.22290,0,None
-arXiv:2505.00824,0,None
+arXiv:2505.00824,Skipped,Already in Dataset
 arXiv:2501.05912,0,None
 arXiv:2408.01400,0,None
 arXiv:2412.01384,0,None
 arXiv:2502.03434,0,None
-arXiv:2505.20406,0,None
-arXiv:2504.12957,0,None
+arXiv:2505.20406,Skipped,Already in Dataset
+arXiv:2504.12957,Skipped,Already in Dataset
 arXiv:2509.19966,0,None
 arXiv:2503.07694,0,None
 arXiv:2410.16300,0,None
 arXiv:2506.15951,0,None
-arXiv:2406.12986,0,None
-arXiv:2405.05560,0,None
-arXiv:2412.16337,0,None
-arXiv:2402.15026,0,None
+arXiv:2406.12986,Skipped,Already in Dataset
+arXiv:2405.05560,Skipped,Already in Dataset
+arXiv:2412.16337,Skipped,Already in Dataset
+arXiv:2402.15026,Skipped,Already in Dataset
 arXiv:2502.17182,0,None
-arXiv:2403.13927,0,None
-arXiv:2401.11147,0,None
-arXiv:2510.00935,0,None
+arXiv:2403.13927,Skipped,Already in Dataset
+arXiv:2401.11147,Skipped,Already in Dataset
+arXiv:2510.00935,Skipped,Already in Dataset
 arXiv:2503.23408,0,Download Failed
-arXiv:2403.17720,0,None
-arXiv:2409.13029,0,None
+arXiv:2403.17720,Skipped,Already in Dataset
+arXiv:2409.13029,Skipped,Already in Dataset
 arXiv:2504.05549,0,None
-arXiv:2412.02686,0,None
-arXiv:2510.24509,0,None
-arXiv:2403.09519,0,None
-arXiv:2507.12995,0,None
-arXiv:2409.16562,0,None
-arXiv:2301.08621,0,None
-arXiv:2409.01873,0,None
-arXiv:2501.15059,0,None
-arXiv:2509.00746,0,None
+arXiv:2412.02686,Skipped,Already in Dataset
+arXiv:2510.24509,Skipped,Already in Dataset
+arXiv:2403.09519,Skipped,Already in Dataset
+arXiv:2507.12995,Skipped,Already in Dataset
+arXiv:2409.16562,Skipped,Already in Dataset
+arXiv:2301.08621,Skipped,Already in Dataset
+arXiv:2409.01873,Skipped,Already in Dataset
+arXiv:2501.15059,Skipped,Already in Dataset
+arXiv:2509.00746,Skipped,Already in Dataset
 arXiv:2412.08199,0,None
 arXiv:2405.17585,0,None
 arXiv:2409.01386,0,None
@@ -97,3 +98,4 @@ arXiv:2412.05332,0,None
 arXiv:2402.10277,0,None
 arXiv:2405.14562,0,None
 arXiv:2405.07222,0,None
+arXiv:2504.17374,0,None

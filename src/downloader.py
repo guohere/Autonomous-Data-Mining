@@ -69,4 +69,3 @@ def download_paper(paper_id, session=None):
         if should_close:
             session.close()
             
-    return None
