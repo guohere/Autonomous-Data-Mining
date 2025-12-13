@@ -1,5 +1,5 @@
 import torch
-from transformers import Qwen2VLForConditionalGeneration, AutoProcessor
+from transformers import Qwen2VLForConditionalGeneration, AutoProcessor, BitsAndBytesConfig
 from PIL import Image
 import json
 import os
@@ -12,13 +12,14 @@ class VisionAgent:
         print(f"[Vision] Loading {config.VISION_MODEL_PATH} (Probabilistic Mode)...")
         
         try:
-            dtype = torch.float16 
-            if torch.cuda.is_bf16_supported():
-                dtype = torch.bfloat16
+            quantization_config = BitsAndBytesConfig(
+                load_in_8bit=True,
+                llm_int8_enable_fp32_cpu_offload=True # Safety net if GPU gets full
+            )
 
             self.model = Qwen2VLForConditionalGeneration.from_pretrained(
                 config.VISION_MODEL_PATH,
-                torch_dtype=dtype, 
+                quantization_config=quantization_config,
                 device_map="auto",
                 attn_implementation="eager"
             )
