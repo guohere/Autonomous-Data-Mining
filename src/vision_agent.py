@@ -6,17 +6,38 @@ import os
 
 class VisionAgent:
     def __init__(self):
-        print("[Vision] Loading Qwen2-VL (8-bit)...")
+        print("[Vision] Loading Qwen2-VL (4-bit Optimization)...")
+        
+        # FIX: Use 4-bit quantization instead of 8-bit.
+        # This reduces VRAM usage from ~16GB to ~8GB, preventing crashes.
         quantization_config = BitsAndBytesConfig(
-            load_in_8bit=True,
-            bnb_4bit_compute_dtype=torch.float16
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_compute_dtype=torch.float16,
+            bnb_4bit_use_double_quant=True
         )
-        self.model = Qwen2VLForConditionalGeneration.from_pretrained(
-            config.VISION_MODEL_PATH,
-            quantization_config=quantization_config,
-            device_map="auto"
-        )
-        self.processor = AutoProcessor.from_pretrained(config.VISION_MODEL_PATH, min_pixels=256*28*28, max_pixels=1280*28*28)
+
+        try:
+            self.model = Qwen2VLForConditionalGeneration.from_pretrained(
+                config.VISION_MODEL_PATH,
+                quantization_config=quantization_config,
+                device_map="auto"
+            )
+            self.processor = AutoProcessor.from_pretrained(
+                config.VISION_MODEL_PATH, 
+                min_pixels=256*28*28, 
+                max_pixels=1280*28*28
+            )
+            
+            # Pre-fetch token IDs
+            # Note: We use "Yes" and "No" (capitalized) as Qwen is case-sensitive
+            self.yes_token_id = self.processor.tokenizer.encode("Yes", add_special_tokens=False)[0]
+            self.no_token_id = self.processor.tokenizer.encode("No", add_special_tokens=False)[0]
+            print(f"[Vision] Initialized. Token IDs -> Yes: {self.yes_token_id}, No: {self.no_token_id}")
+
+        except Exception as e:
+            print(f"[Vision Critical Error] Failed to load model: {e}")
+            raise e
 
     def analyze(self, image_path: str, caption: str) -> dict:
         """
