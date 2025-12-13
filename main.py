@@ -109,6 +109,7 @@ def main():
                 for fig in figures:
                     debug_entry = {
                         "paper_id": paper_id,
+                        "page":f"P {fig['page']}",
                         "figure": f"Fig {fig['figure_number']}",
                         "status": "PENDING",
                         "confidence": 0.0,
@@ -163,8 +164,7 @@ def main():
                         
                         valid_count += 1
                         total_extracted += 1
-                        current_paper_figs.append(f"Fig{fig['figure_number']}({real_score:.2f})")
-                        
+                        current_paper_figs.append(f"P{fig['page']}-Fig{fig['figure_number']}({real_score:.2f})")
                         with open(config.FINAL_JSON_PATH, 'w') as f:
                             json.dump(dataset, f, indent=4)
                     else:
