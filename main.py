@@ -110,7 +110,7 @@ def main():
                     real_score = vision.get_classification_score(fig['image_path'], fig['caption'])
                     debug_entry['confidence'] = round(real_score, 4)
                     
-                    if real_score > 0.75:
+                    if real_score > 0.5:
                         debug_entry['status'] = "ACCEPTED"
                         
                         # 3. Deep Extraction (No OCR)
