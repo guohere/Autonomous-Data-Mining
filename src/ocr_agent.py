@@ -10,7 +10,10 @@ class OCRAgent:
         print("[OCR] Initializing PaddleOCR (Superior Mode)...")
         # use_angle_cls=True helps if the text is rotated (common in diagrams)
         # lang='en' is standard, but Paddle supports 80+ languages
-        self.ocr = PaddleOCR(use_angle_cls=True, lang='en', use_gpu=False)
+        self.ocr = PaddleOCR(
+            use_doc_orientation_classify=True,  # Replaces use_angle_cls
+            lang='en',
+            device='cpu')
 
     def extract_text(self, image_path):
         if not os.path.exists(image_path):
