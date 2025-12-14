@@ -12,14 +12,12 @@ from src.extractor import FigureExtractor
 from src.vision_agent import VisionAgent
 from src.text_miner import TextMiner
 from src.pdf_processor import PDFProcessor
-from src.ocr_agent import OCRAgent
 
 # --- CONFIGURATION ---
 TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M")
 DEBUG_LOG_PATH = f"debug_log_{TIMESTAMP}.json"
 
 # *** DYNAMIC DATASET NAME (JSONL format for scalability) ***
-# We use .jsonl (JSON Lines) to allow appending data instantly without re-writing the whole file.
 FINAL_DATASET_NAME = f"dataset_63_{TIMESTAMP}.jsonl"
 FINAL_DATASET_PATH = os.path.join(os.path.dirname(config.FINAL_JSON_PATH), FINAL_DATASET_NAME)
 
@@ -30,8 +28,6 @@ NEGATIVE_KEYWORDS = [
 ]
 
 def save_debug(entry):
-    """Saves debug logs. We keep this as a standard list dump for readability, 
-    as debug logs are usually smaller than the main dataset."""
     if not os.path.exists(DEBUG_LOG_PATH):
         with open(DEBUG_LOG_PATH, 'w') as f:
             json.dump([entry], f, indent=4)
@@ -55,11 +51,10 @@ def main():
     with open(config.PAPER_LIST_PATH, 'r') as f:
         paper_list = [line.strip() for line in f if line.strip()]
 
-    # Initialize Modules
+    # Initialize Modules (OCR REMOVED)
     extractor = FigureExtractor() 
     vision = VisionAgent()        
     miner = TextMiner()
-    ocr = OCRAgent()          
     
     session = requests.Session()
     session.headers.update({"User-Agent": USER_AGENT})
@@ -69,7 +64,6 @@ def main():
     total_extracted = 0
     
     try:
-        # TQDM tracks the progress of papers
         for paper_id in tqdm(paper_list, desc="Processing Papers"):
             
             if total_extracted >= config.TARGET_IMAGES:
@@ -92,7 +86,6 @@ def main():
                 figures = extractor.extract_figures(pdf_path, config.FINAL_IMAGE_DIR)
                 
                 for fig in figures:
-                    # CRITICAL SAFETY CHECK
                     if not os.path.exists(fig['image_path']):
                         continue
 
@@ -120,22 +113,20 @@ def main():
                     if real_score > 0.75:
                         debug_entry['status'] = "ACCEPTED"
                         
-                        # 3. Deep Extraction
+                        # 3. Deep Extraction (No OCR)
                         descriptions, positions = miner.extract_context(full_text, fig['figure_number'])
                         entry_key = os.path.basename(fig['image_path'])
                         paper_context_str = " ".join(descriptions)
-                        ocr_text = ocr.extract_text(fig['image_path'])
 
+                        # UPDATED CALL: Removed ocr_text
                         details = vision.extract_details(
                             fig['image_path'], 
                             fig['caption'], 
-                            ocr_text, 
                             paper_context_str
                         )
                         
                         debug_entry['model_output'] = details
 
-                        # Construct the data entry
                         entry_data = {
                             "image_id": entry_key,
                             "arxiv_id": paper_id,
@@ -143,19 +134,16 @@ def main():
                             "figure_number": fig['figure_number'],
                             "caption": fig['caption'],
                             "analysis": details,
-                            "ocr_text": ocr_text,
                             "descriptions": descriptions, 
                             "text_position": positions,  
                             "hybrid_score": real_score
                         }
 
                         # --- OPTIMIZED SAVING (JSONL) ---
-                        # Append mode 'a' ensures we don't rewrite the whole file every time.
-                        # This is critical for scalability.
                         try:
                             with open(FINAL_DATASET_PATH, 'a', encoding='utf-8') as f:
                                 json.dump(entry_data, f, ensure_ascii=False)
-                                f.write('\n') # Newline separates entries
+                                f.write('\n') 
                         except Exception as e:
                             print(f"Error Saving JSONL: {e}")
                         # --------------------------------
@@ -164,7 +152,6 @@ def main():
                         total_extracted += 1
                         current_paper_figs.append(f"P{fig['page']}-Fig{fig['figure_number']}({real_score:.2f})")
                         
-                        # LOG: Immediate feedback
                         tqdm.write(f"   [+] VALID HIT: {entry_key}")
                         tqdm.write(f"       Paper Stats: {valid_count_this_paper} found | Total Global: {total_extracted}")
 
@@ -184,7 +171,6 @@ def main():
             paper_counts[paper_id] = valid_count_this_paper
             paper_details[paper_id] = "; ".join(current_paper_figs) if current_paper_figs else "None"
             
-            # Summary log after finishing a paper
             if valid_count_this_paper > 0:
                 tqdm.write(f"[Finished Paper] {paper_id}: Added +{valid_count_this_paper} images.")
 

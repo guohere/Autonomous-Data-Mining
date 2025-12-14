@@ -41,7 +41,6 @@ class VisionAgent:
         try:
             image = Image.open(image_path).convert("RGB")
             
-            # --- IMPROVED PROMPT ---
             prompt = f"""
             Analyze this image.
             Context Caption: "{caption}"
@@ -70,35 +69,61 @@ class VisionAgent:
             print(f"[Vision Error] Score failed: {e}")
             return 0.0
 
-    def extract_details(self, image_path, caption, ocr_text, paper_context):
+    def extract_details(self, image_path, caption, paper_context):
+        """
+        Extracts quantum circuit details without external OCR. 
+        Relies on the VLM's ability to read gates and wires directly.
+        """
         try:
             image = Image.open(image_path).convert("RGB")
+            
+            # --- IMPROVED PROMPT FOR GATE RECOGNITION ---
             prompt = f"""
-            You are a Quantum Physics Researcher.
+            You are an expert Quantum Physicist. Analyze this circuit diagram image in detail.
+            
             CONTEXT:
             Caption: "{caption}"
-            OCR Text: "{ocr_text}"
-            Paper Text: "{paper_context[:1000]}"
+            Paper Excerpt: "{paper_context[:800]}"
 
-            TASK: extract details into JSON.
+            YOUR TASKS:
+            1. **Identify Qubits**: Look for horizontal lines (wires). How many are there? Are they labeled (e.g., q0, q1, |0>)?
+            2. **Read Gates**: Read the text inside the boxes and symbols on the lines (e.g., H, X, Y, Z, CNOT, Measure, Rx, Ry, Rz, U3).
+            3. **Trace the Logic**: Describe the sequence of operations from left to right.
+            
+            OUTPUT FORMAT (JSON ONLY):
             {{
-                "algorithm": "Name or Unknown",
-                "gates": ["Gate1", "Gate2"],
-                "reasoning": "Brief explanation"
+                "circuit_type": "Variational / Error Correction / Algorithm / Unknown",
+                "qubit_labels": ["q0", "q1", ...],
+                "gates_detected": [
+                    {{"gate": "H", "location": "q0"}},
+                    {{"gate": "CNOT", "control": "q0", "target": "q1"}}
+                ],
+                "description": "A brief summary of the circuit flow."
             }}
             """
+            
             messages = [{"role": "user", "content": [{"type": "image", "image": image}, {"type": "text", "text": prompt}]}]
             text_input = self.processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
             inputs = self.processor(text=[text_input], images=[image], padding=True, return_tensors="pt").to(self.model.device)
             
             with torch.no_grad():
-                outputs = self.model.generate(**inputs, max_new_tokens=300, do_sample=False)
+                outputs = self.model.generate(**inputs, max_new_tokens=512, do_sample=False) # Increased tokens for detailed JSON
             
             output_text = self.processor.batch_decode(outputs, skip_special_tokens=True)[0]
+            
+            # Cleaning the JSON output
             clean_text = output_text.replace("```json", "").replace("```", "").strip()
             json_match = re.search(r"\{.*\}", clean_text, re.DOTALL)
             
-            if json_match: return json.loads(json_match.group(0))
-            return {"algorithm": "Unknown", "gates": [], "raw_text": output_text}
+            if json_match: 
+                return json.loads(json_match.group(0))
+            else:
+                # Fallback if model chatters instead of giving JSON
+                return {
+                    "circuit_type": "Unknown", 
+                    "gates_detected": [], 
+                    "raw_text_fallback": clean_text
+                }
+
         except Exception as e:
-            return {"algorithm": "Error", "error": str(e)}
+            return {"error": str(e)}
