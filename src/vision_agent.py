@@ -127,3 +127,58 @@ class VisionAgent:
 
         except Exception as e:
             return {"error": str(e)}
+        
+    def extract_details(self, image_path, caption, paper_context):
+        try:
+            image = Image.open(image_path).convert("RGB")
+            
+            # Keep the prompt simple and strict
+            prompt = f"""
+            Analyze this quantum circuit image. 
+            Caption: "{caption}"
+            
+            Return a strictly valid JSON object. Do not add comments. Do not wrap in markdown.
+            Format:
+            {{
+                "circuit_type": "Algorithm Name or Unknown",
+                "gates_detected": [
+                    {{"gate": "H", "count": 2}},
+                    {{"gate": "CNOT", "count": 1}}
+                ],
+                "qubit_count": 3,
+                "description": "Brief summary of the logic."
+            }}
+            """
+            
+            messages = [{"role": "user", "content": [{"type": "image", "image": image}, {"type": "text", "text": prompt}]}]
+            text_input = self.processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+            inputs = self.processor(text=[text_input], images=[image], padding=True, return_tensors="pt").to(self.model.device)
+            
+            with torch.no_grad():
+                outputs = self.model.generate(**inputs, max_new_tokens=512, do_sample=False)
+            
+            output_text = self.processor.batch_decode(outputs, skip_special_tokens=True)[0]
+            
+            # --- ROBUST CLEANING LOGIC ---
+            # 1. Remove Markdown code blocks (```json ... ```)
+            clean_text = output_text.replace("```json", "").replace("```", "").strip()
+            
+            # 2. Find the first '{' and the last '}' to isolate JSON
+            start_idx = clean_text.find("{")
+            end_idx = clean_text.rfind("}")
+            
+            if start_idx != -1 and end_idx != -1:
+                json_str = clean_text[start_idx : end_idx + 1]
+                try:
+                    return json.loads(json_str)
+                except json.JSONDecodeError:
+                    # Fallback: Return raw text so you can debug later
+                    return {
+                        "error": "JSON Parse Failed", 
+                        "raw_output": clean_text[:200] # Save snippet to see what went wrong
+                    }
+            else:
+                return {"error": "No JSON braces found", "raw_output": clean_text[:100]}
+
+        except Exception as e:
+            return {"error": str(e)}

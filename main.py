@@ -63,6 +63,16 @@ def main():
     paper_details = {}
     total_extracted = 0
     
+    # --- SETUP CSV (Write Header Immediately) ---
+    csv_filename = f"paper_list_counts_63_{TIMESTAMP}.csv"
+    csv_path = os.path.join(os.path.dirname(config.CSV_OUTPUT_PATH), csv_filename)
+    
+    print(f"--- Tracking Progress in: {csv_path} ---")
+    with open(csv_path, 'w', newline='') as f:
+        writer = csv.writer(f)
+        # Columns match Project Requirements
+        writer.writerow(["Arxiv ID", "Extracted Images", "Details"])
+
     try:
         for paper_id in tqdm(paper_list, desc="Processing Papers"):
             
@@ -74,6 +84,9 @@ def main():
             if not pdf_path:
                 paper_counts[paper_id] = 0
                 paper_details[paper_id] = "Download Failed"
+                # Record failure in CSV immediately
+                with open(csv_path, 'a', newline='') as f:
+                    csv.writer(f).writerow([paper_id, 0, "Download Failed"])
                 continue
 
             valid_count_this_paper = 0
@@ -85,6 +98,10 @@ def main():
                 full_text = pdf_processor.get_full_text()
                 figures = extractor.extract_figures(pdf_path, config.FINAL_IMAGE_DIR)
                 
+                # LOG: Verify extraction is happening
+                if len(figures) > 0:
+                    tqdm.write(f"   [i] {paper_id}: Extracted {len(figures)} candidates.")
+
                 for fig in figures:
                     if not os.path.exists(fig['image_path']):
                         continue
@@ -110,6 +127,7 @@ def main():
                     real_score = vision.get_classification_score(fig['image_path'], fig['caption'])
                     debug_entry['confidence'] = round(real_score, 4)
                     
+                    # Threshold set to 0.5 as per your last request (was 0.75)
                     if real_score > 0.5:
                         debug_entry['status'] = "ACCEPTED"
                         
@@ -118,7 +136,7 @@ def main():
                         entry_key = os.path.basename(fig['image_path'])
                         paper_context_str = " ".join(descriptions)
 
-                        # UPDATED CALL: Removed ocr_text
+                        # Extract details using Vision Agent (Smart Reading)
                         details = vision.extract_details(
                             fig['image_path'], 
                             fig['caption'], 
@@ -127,15 +145,36 @@ def main():
                         
                         debug_entry['model_output'] = details
 
+                        # --- DATA MAPPING FOR REQUIREMENTS ---
+                        # We need 'quantum_gates' (list) and 'quantum_problem' (string)
+                        
+                        # Helper to safely extract gate list
+                        raw_gates = details.get('gates_detected', [])
+                        if isinstance(raw_gates, list) and len(raw_gates) > 0 and isinstance(raw_gates[0], dict):
+                             # If it returns objects like {'gate': 'H', ...}, extract just the names
+                            gates_list = [g.get('gate', 'Unknown') for g in raw_gates]
+                        elif isinstance(raw_gates, list):
+                            # If it returns simple strings
+                            gates_list = raw_gates
+                        else:
+                            gates_list = []
+
                         entry_data = {
-                            "image_id": entry_key,
-                            "arxiv_id": paper_id,
-                            "page_number": fig['page'],
-                            "figure_number": fig['figure_number'],
+                            "image_id": entry_key,                 # Filename Key
+                            "arxiv_id": paper_id,                  #
+                            "page_number": fig['page'],            #
+                            "figure_number": fig['figure_number'], #
                             "caption": fig['caption'],
-                            "analysis": details,
-                            "descriptions": descriptions, 
-                            "text_position": positions,  
+                            
+                            # Required Specific Keys:
+                            "quantum_gates": gates_list,                             #
+                            "quantum_problem": details.get('circuit_type', 'Unknown'), #
+                            
+                            "descriptions": descriptions,          #
+                            "text_position": positions,            #
+                            
+                            # Extra useful data
+                            "analysis_full": details,
                             "hybrid_score": real_score
                         }
 
@@ -157,6 +196,8 @@ def main():
 
                     else:
                         debug_entry['status'] = f"REJECTED_LOW_CONF ({real_score:.2f})"
+                        # LOG: Show why it failed
+                        tqdm.write(f"   [-] REJECTED: {fig['figure_number']} (Score: {real_score:.4f})")
                         try: os.remove(fig['image_path'])
                         except: pass
 
@@ -171,25 +212,21 @@ def main():
             paper_counts[paper_id] = valid_count_this_paper
             paper_details[paper_id] = "; ".join(current_paper_figs) if current_paper_figs else "None"
             
+            # --- INCREMENTAL CSV UPDATE ---
+            # Saves the row immediately after finishing the paper
+            try:
+                with open(csv_path, 'a', newline='') as f:
+                    csv.writer(f).writerow([paper_id, valid_count_this_paper, paper_details[paper_id]])
+            except Exception as e:
+                print(f"CSV Update Error: {e}")
+            
             if valid_count_this_paper > 0:
                 tqdm.write(f"[Finished Paper] {paper_id}: Added +{valid_count_this_paper} images.")
 
     finally:
         session.close()
-
-    # CSV Generation
-    csv_filename = f"paper_list_counts_63_{TIMESTAMP}.csv"
-    csv_path = os.path.join(os.path.dirname(config.CSV_OUTPUT_PATH), csv_filename)
-
-    print(f"Writing CSV to {csv_path}...")
-    with open(csv_path, 'w', newline='') as f:
-        writer = csv.writer(f)
-        writer.writerow(["Arxiv ID", "Extracted Images", "Details"])
-        for pid in paper_list: 
-            if pid in paper_counts:
-                writer.writerow([pid, paper_counts[pid], paper_details[pid]])
-
-    print(f"--- Done. Final Dataset: {FINAL_DATASET_PATH} ---")
+        print(f"--- Done. Final Dataset: {FINAL_DATASET_PATH} ---")
+        print(f"--- Final CSV Log: {csv_path} ---")
 
 if __name__ == "__main__":
     main()
