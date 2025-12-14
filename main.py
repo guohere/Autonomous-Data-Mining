@@ -18,12 +18,10 @@ from src.ocr_agent import OCRAgent
 TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M")
 DEBUG_LOG_PATH = f"debug_log_{TIMESTAMP}.json"
 
-# *** DYNAMIC DATASET NAME ***
-# This ensures you always get a fresh file and don't overwrite blindly
-FINAL_DATASET_NAME = f"dataset_63_{TIMESTAMP}.json"
+# *** DYNAMIC DATASET NAME (JSONL format for scalability) ***
+# We use .jsonl (JSON Lines) to allow appending data instantly without re-writing the whole file.
+FINAL_DATASET_NAME = f"dataset_63_{TIMESTAMP}.jsonl"
 FINAL_DATASET_PATH = os.path.join(os.path.dirname(config.FINAL_JSON_PATH), FINAL_DATASET_NAME)
-
-RERUN_MODE = True 
 
 NEGATIVE_KEYWORDS = [
     "plot", "graph", "performance", "error rate", 
@@ -32,6 +30,8 @@ NEGATIVE_KEYWORDS = [
 ]
 
 def save_debug(entry):
+    """Saves debug logs. We keep this as a standard list dump for readability, 
+    as debug logs are usually smaller than the main dataset."""
     if not os.path.exists(DEBUG_LOG_PATH):
         with open(DEBUG_LOG_PATH, 'w') as f:
             json.dump([entry], f, indent=4)
@@ -55,9 +55,6 @@ def main():
     with open(config.PAPER_LIST_PATH, 'r') as f:
         paper_list = [line.strip() for line in f if line.strip()]
 
-    # Init dataset (Fresh start for this run)
-    dataset = {}
-
     # Initialize Modules
     extractor = FigureExtractor() 
     vision = VisionAgent()        
@@ -72,6 +69,7 @@ def main():
     total_extracted = 0
     
     try:
+        # TQDM tracks the progress of papers
         for paper_id in tqdm(paper_list, desc="Processing Papers"):
             
             if total_extracted >= config.TARGET_IMAGES:
@@ -84,19 +82,17 @@ def main():
                 paper_details[paper_id] = "Download Failed"
                 continue
 
-            valid_count = 0
+            valid_count_this_paper = 0
             current_paper_figs = []
             
             pdf_processor = PDFProcessor(pdf_path) 
             
             try:
                 full_text = pdf_processor.get_full_text()
-                # Extractor now handles duplicates internally!
                 figures = extractor.extract_figures(pdf_path, config.FINAL_IMAGE_DIR)
                 
                 for fig in figures:
-                    # CRITICAL SAFETY CHECK:
-                    # Ensure file actually exists before processing
+                    # CRITICAL SAFETY CHECK
                     if not os.path.exists(fig['image_path']):
                         continue
 
@@ -117,7 +113,7 @@ def main():
                         except: pass
                         continue
 
-                    # 2. Vision Score (With Anti-Plot Prompt)
+                    # 2. Vision Score
                     real_score = vision.get_classification_score(fig['image_path'], fig['caption'])
                     debug_entry['confidence'] = round(real_score, 4)
                     
@@ -137,10 +133,11 @@ def main():
                             paper_context_str
                         )
                         
-                        # Log the details!
                         debug_entry['model_output'] = details
 
-                        dataset[entry_key] = {
+                        # Construct the data entry
+                        entry_data = {
+                            "image_id": entry_key,
                             "arxiv_id": paper_id,
                             "page_number": fig['page'],
                             "figure_number": fig['figure_number'],
@@ -151,16 +148,25 @@ def main():
                             "text_position": positions,  
                             "hybrid_score": real_score
                         }
-                        
-                        valid_count += 1
+
+                        # --- OPTIMIZED SAVING (JSONL) ---
+                        # Append mode 'a' ensures we don't rewrite the whole file every time.
+                        # This is critical for scalability.
+                        try:
+                            with open(FINAL_DATASET_PATH, 'a', encoding='utf-8') as f:
+                                json.dump(entry_data, f, ensure_ascii=False)
+                                f.write('\n') # Newline separates entries
+                        except Exception as e:
+                            print(f"Error Saving JSONL: {e}")
+                        # --------------------------------
+
+                        valid_count_this_paper += 1
                         total_extracted += 1
                         current_paper_figs.append(f"P{fig['page']}-Fig{fig['figure_number']}({real_score:.2f})")
                         
-                        # Save to TIMESTAMPED file
-                        try:
-                            with open(FINAL_DATASET_PATH, 'w') as f:
-                                json.dump(dataset, f, indent=4)
-                        except: pass
+                        # LOG: Immediate feedback
+                        tqdm.write(f"   [+] VALID HIT: {entry_key}")
+                        tqdm.write(f"       Paper Stats: {valid_count_this_paper} found | Total Global: {total_extracted}")
 
                     else:
                         debug_entry['status'] = f"REJECTED_LOW_CONF ({real_score:.2f})"
@@ -175,11 +181,12 @@ def main():
             finally:
                 pdf_processor.close() 
 
-            paper_counts[paper_id] = valid_count
+            paper_counts[paper_id] = valid_count_this_paper
             paper_details[paper_id] = "; ".join(current_paper_figs) if current_paper_figs else "None"
             
-            if valid_count > 0:
-                tqdm.write(f"[Status] {paper_id}: +{valid_count} circuits.")
+            # Summary log after finishing a paper
+            if valid_count_this_paper > 0:
+                tqdm.write(f"[Finished Paper] {paper_id}: Added +{valid_count_this_paper} images.")
 
     finally:
         session.close()
