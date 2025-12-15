@@ -91,7 +91,7 @@ def main():
 
     with open(config.PAPER_LIST_PATH, 'r') as f:
         # Load first 10 for trial, or remove [:10] for full run
-        paper_list = [line.strip() for line in f if line.strip()][:10]
+        paper_list = [line.strip() for line in f if line.strip()]
         
     print(f"--- Processing {len(paper_list)} papers ---")
 
