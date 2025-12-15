@@ -163,7 +163,9 @@ def main():
                             fig['figure_number'] = true_num
                             
                             old_path = fig['image_path']
-                            new_name = f"{paper_id}_p{page_num}_fig{true_num}.png"
+
+                            clean_id = paper_id.replace("arXiv:", "")
+                            new_name = f"{clean_id}_p{page_num}_fig{true_num}.png"
                             new_path = os.path.join(os.path.dirname(old_path), new_name)
                             
                             if old_path != new_path:
