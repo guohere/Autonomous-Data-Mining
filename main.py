@@ -27,6 +27,49 @@ NEGATIVE_KEYWORDS = [
     "architecture overview", "neural network"
 ]
 
+# --- NEW: GATE KNOWLEDGE BASE ---
+# Maps various VLM outputs to standard canonical names
+GATE_MAPPING = {
+    "hadamard": "H", "h-gate": "H", "h": "H",
+    "cnot": "CNOT", "cx": "CNOT", "controlled-x": "CNOT", "controlled-not": "CNOT",
+    "paulix": "X", "x-gate": "X", "x": "X", "not": "X",
+    "pauliy": "Y", "y-gate": "Y", "y": "Y",
+    "pauliz": "Z", "z-gate": "Z", "z": "Z", "phase-flip": "Z",
+    "measure": "Measurement", "measurement": "Measurement", "meter": "Measurement", "m": "Measurement",
+    "toffoli": "Toffoli", "ccx": "Toffoli",
+    "swap": "SWAP",
+    "s": "S", "s-gate": "S", "s†": "S_dag",
+    "t": "T", "t-gate": "T", "t†": "T_dag",
+    "rx": "Rx", "ry": "Ry", "rz": "Rz"
+}
+
+def clean_gates(raw_list):
+    """
+    Normalizes gate names using the knowledge base.
+    Handles both ["H", "CNOT"] and [{"gate": "H"}, ...] formats.
+    """
+    cleaned = []
+    if not isinstance(raw_list, list): return []
+    
+    for item in raw_list:
+        # Extract string from Dict or String
+        g_name = ""
+        if isinstance(item, dict):
+            g_name = item.get("gate", "Unknown")
+        elif isinstance(item, str):
+            g_name = item
+        
+        # Normalize
+        if g_name:
+            g_lower = str(g_name).lower().strip()
+            if g_lower in GATE_MAPPING:
+                cleaned.append(GATE_MAPPING[g_lower])
+            else:
+                # Keep original if not in map, but capitalize for consistency
+                cleaned.append(str(g_name))
+                
+    return list(set(cleaned)) # Remove duplicates
+
 def save_debug(entry):
     if not os.path.exists(DEBUG_LOG_PATH):
         with open(DEBUG_LOG_PATH, 'w') as f:
@@ -51,7 +94,7 @@ def main():
     with open(config.PAPER_LIST_PATH, 'r') as f:
         paper_list = [line.strip() for line in f if line.strip()]
 
-    # Initialize Modules (OCR REMOVED)
+    # Initialize Modules
     extractor = FigureExtractor() 
     vision = VisionAgent()        
     miner = TextMiner()
@@ -63,14 +106,13 @@ def main():
     paper_details = {}
     total_extracted = 0
     
-    # --- SETUP CSV (Write Header Immediately) ---
+    # --- SETUP CSV ---
     csv_filename = f"paper_list_counts_63_{TIMESTAMP}.csv"
     csv_path = os.path.join(os.path.dirname(config.CSV_OUTPUT_PATH), csv_filename)
     
     print(f"--- Tracking Progress in: {csv_path} ---")
     with open(csv_path, 'w', newline='') as f:
         writer = csv.writer(f)
-        # Columns match Project Requirements
         writer.writerow(["Arxiv ID", "Extracted Images", "Details"])
 
     try:
@@ -84,7 +126,6 @@ def main():
             if not pdf_path:
                 paper_counts[paper_id] = 0
                 paper_details[paper_id] = "Download Failed"
-                # Record failure in CSV immediately
                 with open(csv_path, 'a', newline='') as f:
                     csv.writer(f).writerow([paper_id, 0, "Download Failed"])
                 continue
@@ -98,7 +139,6 @@ def main():
                 full_text = pdf_processor.get_full_text()
                 figures = extractor.extract_figures(pdf_path, config.FINAL_IMAGE_DIR)
                 
-                # LOG: Verify extraction is happening
                 if len(figures) > 0:
                     tqdm.write(f"   [i] {paper_id}: Extracted {len(figures)} candidates.")
 
@@ -123,69 +163,68 @@ def main():
                         except: pass
                         continue
 
-                    # 2. Vision Score
+                    # 2. Vision Score (Fast Pass)
                     real_score = vision.get_classification_score(fig['image_path'], fig['caption'])
                     debug_entry['confidence'] = round(real_score, 4)
                     
-                    # Threshold set to 0.5 as per your last request (was 0.75)
                     if real_score > 0.5:
-                        debug_entry['status'] = "ACCEPTED"
                         
-                        # 3. Deep Extraction (No OCR)
+                        # 3. Deep Extraction & Logic Check
                         descriptions, positions = miner.extract_context(full_text, fig['figure_number'])
                         entry_key = os.path.basename(fig['image_path'])
                         paper_context_str = " ".join(descriptions)
 
-                        # Extract details using Vision Agent (Smart Reading)
+                        # Run VLM
                         details = vision.extract_details(
                             fig['image_path'], 
                             fig['caption'], 
                             paper_context_str
                         )
-                        
                         debug_entry['model_output'] = details
-
-                        # --- DATA MAPPING FOR REQUIREMENTS ---
-                        # We need 'quantum_gates' (list) and 'quantum_problem' (string)
                         
-                        # Helper to safely extract gate list
+                        # --- NEW: LOGICAL VALIDATION CHECK ---
+                        # If VLM says "is_circuit": false, we reject it even if score was high.
+                        # This filters out plots that looked like circuits to the small model.
+                        if details.get("is_circuit") is False:
+                            debug_entry['status'] = "REJECTED_LOGIC_CHECK"
+                            tqdm.write(f"   [-] REJECTED (Logic): {fig['figure_number']} - Model says: {details.get('reasoning', 'Not a circuit')}")
+                            try: os.remove(fig['image_path'])
+                            except: pass
+                            save_debug(debug_entry)
+                            continue 
+                        # -------------------------------------
+
+                        debug_entry['status'] = "ACCEPTED"
+
+                        # --- NEW: USE CLEAN_GATES ---
                         raw_gates = details.get('gates_detected', [])
-                        if isinstance(raw_gates, list) and len(raw_gates) > 0 and isinstance(raw_gates[0], dict):
-                             # If it returns objects like {'gate': 'H', ...}, extract just the names
-                            gates_list = [g.get('gate', 'Unknown') for g in raw_gates]
-                        elif isinstance(raw_gates, list):
-                            # If it returns simple strings
-                            gates_list = raw_gates
-                        else:
-                            gates_list = []
+                        cleaned_gates_list = clean_gates(raw_gates)
 
                         entry_data = {
-                            "image_id": entry_key,                 # Filename Key
-                            "arxiv_id": paper_id,                  #
-                            "page_number": fig['page'],            #
-                            "figure_number": fig['figure_number'], #
+                            "image_id": entry_key,
+                            "arxiv_id": paper_id,
+                            "page_number": fig['page'],
+                            "figure_number": fig['figure_number'],
                             "caption": fig['caption'],
                             
-                            # Required Specific Keys:
-                            "quantum_gates": gates_list,                             #
-                            "quantum_problem": details.get('circuit_type', 'Unknown'), #
+                            # Mapped Data
+                            "quantum_gates": cleaned_gates_list,
+                            "quantum_problem": details.get('algorithm', 'Unknown'), # Matches 'algorithm' key from new prompt
+                            "qubit_count": details.get('qubit_count', 0),
                             
-                            "descriptions": descriptions,          #
-                            "text_position": positions,            #
-                            
-                            # Extra useful data
+                            "descriptions": descriptions,
+                            "text_position": positions,
                             "analysis_full": details,
                             "hybrid_score": real_score
                         }
 
-                        # --- OPTIMIZED SAVING (JSONL) ---
+                        # Save JSONL
                         try:
                             with open(FINAL_DATASET_PATH, 'a', encoding='utf-8') as f:
                                 json.dump(entry_data, f, ensure_ascii=False)
                                 f.write('\n') 
                         except Exception as e:
                             print(f"Error Saving JSONL: {e}")
-                        # --------------------------------
 
                         valid_count_this_paper += 1
                         total_extracted += 1
@@ -196,8 +235,7 @@ def main():
 
                     else:
                         debug_entry['status'] = f"REJECTED_LOW_CONF ({real_score:.2f})"
-                        # LOG: Show why it failed
-                        tqdm.write(f"   [-] REJECTED: {fig['figure_number']} (Score: {real_score:.4f})")
+                        # tqdm.write(f"   [-] REJECTED: {fig['figure_number']} (Score: {real_score:.4f})")
                         try: os.remove(fig['image_path'])
                         except: pass
 
@@ -212,8 +250,7 @@ def main():
             paper_counts[paper_id] = valid_count_this_paper
             paper_details[paper_id] = "; ".join(current_paper_figs) if current_paper_figs else "None"
             
-            # --- INCREMENTAL CSV UPDATE ---
-            # Saves the row immediately after finishing the paper
+            # Incremental CSV Update
             try:
                 with open(csv_path, 'a', newline='') as f:
                     csv.writer(f).writerow([paper_id, valid_count_this_paper, paper_details[paper_id]])

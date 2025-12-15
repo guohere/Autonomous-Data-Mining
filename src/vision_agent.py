@@ -9,7 +9,7 @@ import config
 
 class VisionAgent:
     def __init__(self):
-        print(f"[Vision] Loading {config.VISION_MODEL_PATH} (8-bit Anti-Plot Mode)...")
+        print(f"[Vision] Loading {config.VISION_MODEL_PATH} (8-bit Mode)...")
         try:
             quantization_config = BitsAndBytesConfig(
                 load_in_8bit=True,
@@ -26,6 +26,7 @@ class VisionAgent:
                 min_pixels=256*28*28, 
                 max_pixels=768*28*28 
             )
+            # Token IDs for fast classification
             self.yes_token_id = self.processor.tokenizer.encode("Yes", add_special_tokens=False)[0]
             self.no_token_id = self.processor.tokenizer.encode("No", add_special_tokens=False)[0]
         except Exception as e:
@@ -34,7 +35,7 @@ class VisionAgent:
 
     def get_classification_score(self, image_path, caption):
         """
-        Calculates probability with CONTRASTIVE prompting to reduce plots/graphs.
+        Fast binary classification to filter out obvious non-circuits (Plots, Graphs).
         """
         torch.cuda.empty_cache()
         gc.collect()
@@ -46,11 +47,10 @@ class VisionAgent:
             Context Caption: "{caption}"
 
             Visual Checklist:
-            1. POSITIVE SIGNS (Quantum Circuit): Horizontal wire lines, Box gates (H, X, U), Measurement Dials, Control dots (black dots on lines).
-            2. NEGATIVE SIGNS (Data Plot): X/Y Axis with numbers, Tick marks, Scatter points, Continuous function curves, Bar charts, Histograms.
+            1. POSITIVE SIGNS (Quantum Circuit): Horizontal wire lines, Box gates (H, X, U), Measurement Dials, Control dots.
+            2. NEGATIVE SIGNS (Data Plot): X/Y Axis, Scatter points, Curves, Bar charts.
 
-            Question: Is this strictly a QUANTUM CIRCUIT diagram (not a data plot)?
-            Answer strictly Yes or No.
+            Question: Is this strictly a QUANTUM CIRCUIT diagram? Answer strictly Yes or No.
             Answer:"""
             
             messages = [{"role": "user", "content": [{"type": "image", "image": image}, {"type": "text", "text": prompt}]}]
@@ -71,82 +71,59 @@ class VisionAgent:
 
     def extract_details(self, image_path, caption, paper_context):
         """
-        Extracts quantum circuit details without external OCR. 
-        Relies on the VLM's ability to read gates and wires directly.
+        Deep extraction with a LOGICAL CHECK.
+        The model can reject the image if it realizes it's not a circuit, even if classification passed.
         """
         try:
             image = Image.open(image_path).convert("RGB")
             
-            # --- IMPROVED PROMPT FOR GATE RECOGNITION ---
+            # --- IMPROVED PROMPT WITH "ESCAPE HATCH" ---
             prompt = f"""
-            You are an expert Quantum Physicist. Analyze this circuit diagram image in detail.
+            You are an expert Quantum Physicist. Analyze this image to determine if it is a valid Quantum Circuit Diagram.
             
             CONTEXT:
             Caption: "{caption}"
             Paper Excerpt: "{paper_context[:800]}"
 
-            YOUR TASKS:
-            1. **Identify Qubits**: Look for horizontal lines (wires). How many are there? Are they labeled (e.g., q0, q1, |0>)?
-            2. **Read Gates**: Read the text inside the boxes and symbols on the lines (e.g., H, X, Y, Z, CNOT, Measure, Rx, Ry, Rz, U3).
-            3. **Trace the Logic**: Describe the sequence of operations from left to right.
+            --- VISUAL DICTIONARY ---
+            1. **Quantum Circuit**: Must have parallel horizontal lines (wires) representing qubits. 
+                - Wires: Distinct, parallel horizontal lines.Labels: Often text on the far left (e.g., $|0\rangle$, $q_0$, $q_1$).
+                - Structure: A "grid-like" appearance where objects (gates) are aligned sequentially on the lines.
+                - Flow: Time flows left to right; the right side often ends with measurement blocks.
+
+            2. **Quantum Gates**: 
+               - **Single-Qubit**: Boxes on wires labeled [H, X, Y, Z, S, T, Rx, Ry, Rz, U].
+               - **Multi-Qubit**: Vertical lines connecting wires. Look for Control Dots (black circles) and Targets (circled plus '⊕' for CNOT).
+               - **Measurement**: Box with a 'meter' arc/dial icon or labeled 'M'.
             
-            OUTPUT FORMAT (JSON ONLY):
+            --- TASK ---
+            STEP 1: **Verification (Crucial)**
+            Does this image contain **Axis Ticks**, **Scatter Points**, **Bar Charts**, or **Function Curves**? 
+            -> If YES, it is a PLOT. Return "is_circuit": false.
+            Does this image contain **Horizontal Wires** with **Gate Boxes**?
+            -> If YES, it is a CIRCUIT. Return "is_circuit": true.
+
+            STEP 2: **Extraction (Only if Circuit)**
+            - Count the horizontal wires (qubits).
+            - List every gate found. Read the text inside the boxes.
+            
+            --- OUTPUT FORMAT (Strict JSON) ---
             {{
-                "circuit_type": "Variational / Error Correction / Algorithm / Unknown",
-                "qubit_labels": ["q0", "q1", ...],
+                "is_circuit": true,
+                "qubit_count": 3,
+                "qubit_labels": ["q0", "q1", "q2"],
                 "gates_detected": [
                     {{"gate": "H", "location": "q0"}},
-                    {{"gate": "CNOT", "control": "q0", "target": "q1"}}
+                    {{"gate": "CNOT", "control": "q0", "target": "q1"}},
+                    {{"gate": "Rz", "location": "q2", "param": "theta"}}
                 ],
-                "description": "A brief summary of the circuit flow."
+                "description": "State preparation circuit using Hadamard and CNOTs."
             }}
-            """
             
-            messages = [{"role": "user", "content": [{"type": "image", "image": image}, {"type": "text", "text": prompt}]}]
-            text_input = self.processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-            inputs = self.processor(text=[text_input], images=[image], padding=True, return_tensors="pt").to(self.model.device)
-            
-            with torch.no_grad():
-                outputs = self.model.generate(**inputs, max_new_tokens=512, do_sample=False) # Increased tokens for detailed JSON
-            
-            output_text = self.processor.batch_decode(outputs, skip_special_tokens=True)[0]
-            
-            # Cleaning the JSON output
-            clean_text = output_text.replace("```json", "").replace("```", "").strip()
-            json_match = re.search(r"\{.*\}", clean_text, re.DOTALL)
-            
-            if json_match: 
-                return json.loads(json_match.group(0))
-            else:
-                # Fallback if model chatters instead of giving JSON
-                return {
-                    "circuit_type": "Unknown", 
-                    "gates_detected": [], 
-                    "raw_text_fallback": clean_text
-                }
-
-        except Exception as e:
-            return {"error": str(e)}
-        
-    def extract_details(self, image_path, caption, paper_context):
-        try:
-            image = Image.open(image_path).convert("RGB")
-            
-            # Keep the prompt simple and strict
-            prompt = f"""
-            Analyze this quantum circuit image. 
-            Caption: "{caption}"
-            
-            Return a strictly valid JSON object. Do not add comments. Do not wrap in markdown.
-            Format:
+            OR (If Invalid):
             {{
-                "circuit_type": "Algorithm Name or Unknown",
-                "gates_detected": [
-                    {{"gate": "H", "count": 2}},
-                    {{"gate": "CNOT", "count": 1}}
-                ],
-                "qubit_count": 3,
-                "description": "Brief summary of the logic."
+                "is_circuit": false,
+                "reasoning": "This is a performance plot with X/Y axes."
             }}
             """
             
@@ -155,30 +132,27 @@ class VisionAgent:
             inputs = self.processor(text=[text_input], images=[image], padding=True, return_tensors="pt").to(self.model.device)
             
             with torch.no_grad():
-                outputs = self.model.generate(**inputs, max_new_tokens=512, do_sample=False)
+                outputs = self.model.generate(**inputs, max_new_tokens=300, do_sample=False)
             
             output_text = self.processor.batch_decode(outputs, skip_special_tokens=True)[0]
             
-            # --- ROBUST CLEANING LOGIC ---
-            # 1. Remove Markdown code blocks (```json ... ```)
+            # --- ROBUST PARSING LOGIC ---
+            # 1. Strip Markdown
             clean_text = output_text.replace("```json", "").replace("```", "").strip()
             
-            # 2. Find the first '{' and the last '}' to isolate JSON
-            start_idx = clean_text.find("{")
-            end_idx = clean_text.rfind("}")
+            # 2. Find JSON content
+            start = clean_text.find("{")
+            end = clean_text.rfind("}")
             
-            if start_idx != -1 and end_idx != -1:
-                json_str = clean_text[start_idx : end_idx + 1]
+            if start != -1 and end != -1:
+                json_str = clean_text[start : end + 1]
                 try:
-                    return json.loads(json_str)
+                    data = json.loads(json_str)
+                    return data
                 except json.JSONDecodeError:
-                    # Fallback: Return raw text so you can debug later
-                    return {
-                        "error": "JSON Parse Failed", 
-                        "raw_output": clean_text[:200] # Save snippet to see what went wrong
-                    }
+                    return {"is_circuit": False, "error": "JSON Parse Error", "raw": output_text}
             else:
-                return {"error": "No JSON braces found", "raw_output": clean_text[:100]}
+                return {"is_circuit": False, "error": "No JSON found", "raw": output_text}
 
         except Exception as e:
             return {"error": str(e)}
