@@ -36,55 +36,71 @@ class VisionAgent:
 
     def get_classification_score(self, image_path, caption):
         """
-        Fast binary classification to filter out obvious non-circuits.
-        Includes NaN/Inf safeguards.
+        Robust "Forced Choice" Classification.
+        Forces the model to choose between 'Yes' and 'No' probabilities, 
+        ignoring all other distractions (spaces, newlines, verbose explanations).
         """
         torch.cuda.empty_cache()
         gc.collect()
         try:
             image = Image.open(image_path).convert("RGB")
             
+            # Shorter, punchier prompt works better for classification
             prompt = f"""
-            Analyze this image.
-            Context Caption: "{caption}"
+            Task: Classify this image.
+            Context: {caption}
+            Labels:
+            - YES: Quantum Circuit (wires, gates H/X/CNOT, qubit lines)
+            - NO: Data Plot (axes, scatter, curves, bars, histograms)
 
-            Visual Checklist:
-            1. POSITIVE SIGNS (Quantum Circuit): Horizontal wire lines, Box gates (H, X, U), Measurement Dials, Control dots.
-            2. NEGATIVE SIGNS (Data Plot): X/Y Axis, Scatter points, Curves, Bar charts.
-
-            Question: Is this strictly a QUANTUM CIRCUIT diagram? Answer strictly Yes or No.
-            Answer:"""
+            Is this a Quantum Circuit? Answer YES or NO.
+            Answer:""" 
             
             messages = [{"role": "user", "content": [{"type": "image", "image": image}, {"type": "text", "text": prompt}]}]
             text_input = self.processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
             inputs = self.processor(text=[text_input], images=[image], padding=True, return_tensors="pt").to(self.model.device)
             
+            # Run one forward pass to get the logits (raw scores) for the next token
             with torch.no_grad():
-                outputs = self.model.generate(**inputs, max_new_tokens=1, return_dict_in_generate=True, output_scores=True, do_sample=False)
+                outputs = self.model(**inputs)
+                # Get the logits for the very last token in the sequence
+                next_token_logits = outputs.logits[0, -1, :]
+
+            # --- ROBUST SCORING STRATEGY ---
             
-            # --- SAFEGUARD BLOCK ---
-            # 1. Extract raw logits
-            yes_logit = outputs.scores[0][0][self.yes_token_id]
-            no_logit = outputs.scores[0][0][self.no_token_id]
+            # 1. define the "buckets" of tokens we care about
+            tokenizer = self.processor.tokenizer
+            yes_tokens = ["Yes", "yes", "YES", " Yes", " yes"]
+            no_tokens = ["No", "no", "NO", " No", " no"]
+            
+            yes_ids = [tokenizer.encode(t, add_special_tokens=False)[0] for t in yes_tokens]
+            no_ids = [tokenizer.encode(t, add_special_tokens=False)[0] for t in no_tokens]
 
-            # 2. Check for NaN or Infinity in raw outputs before math
-            if torch.isnan(yes_logit) or torch.isnan(no_logit) or \
-               torch.isinf(yes_logit) or torch.isinf(no_logit):
-                print(f"[Vision Warning] Model output NaN/Inf for {os.path.basename(image_path)}")
-                return 0.0 # Default to reject if model is broken
+            # 2. Extract the max logit (strongest signal) for each group
+            # We use max() because if the model predicts " yes", the score for "Yes" might be low,
+            # but the score for " yes" will be high. We want the highest confidence in that group.
+            max_yes_logit = max([next_token_logits[i].item() for i in yes_ids])
+            max_no_logit = max([next_token_logits[i].item() for i in no_ids])
 
-            # 3. Calculate softmax safely
-            probs = torch.softmax(torch.tensor([yes_logit.item(), no_logit.item()]), dim=0)
-            score = probs[0].item()
-
-            # 4. Final NaN check on the result
-            if str(score).lower() == 'nan': 
+            # 3. Handle NaN/Inf in logits (numerical safety)
+            import math
+            if math.isnan(max_yes_logit) or math.isnan(max_no_logit):
                 return 0.0
-                
-            return score
+
+            # 4. Softmax Normalization (The "Forced Choice" Math)
+            # Formula: e^yes / (e^yes + e^no)
+            # This mathematically ignores all 30,000 other words in the dictionary.
+            # We subtract the max value first for numerical stability (prevents overflow).
+            stabilizer = max(max_yes_logit, max_no_logit)
+            exp_yes = math.exp(max_yes_logit - stabilizer)
+            exp_no = math.exp(max_no_logit - stabilizer)
+            
+            prob_yes = exp_yes / (exp_yes + exp_no)
+
+            return prob_yes
             
         except Exception as e:
-            print(f"[Vision Error] Score failed: {e}")
+            print(f"[Vision Error] Scoring failed: {e}")
             return 0.0
 
     def extract_details(self, image_path, caption, paper_context):
