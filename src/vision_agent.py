@@ -3,52 +3,49 @@ import torch.nn.functional as F
 from transformers import Qwen2VLForConditionalGeneration, AutoProcessor, BitsAndBytesConfig
 from PIL import Image
 import json
-import os
+import gc 
 import re
 import config
 
 class VisionAgent:
     def __init__(self):
-        print(f"[Vision] Loading {config.VISION_MODEL_PATH} (4-bit Mode)...")
+        print(f"[Vision] Loading {config.VISION_MODEL_PATH} (Low-VRAM Mode)...")
         try:
-            # 1. Efficient 4-bit Loading Configuration
+            # 1. Aggressive 4-bit Quantization
             quantization_config = BitsAndBytesConfig(
                 load_in_4bit=True,
-                llm_int4_enable_fp32_cpu_offload=True,
-                bnb_4bit_compute_dtype=torch.float16,
+                bnb_4bit_use_double_quant=True,   # Saves extra memory
+                bnb_4bit_quant_type="nf4",        # Better accuracy/size ratio
+                bnb_4bit_compute_dtype=torch.float16
             )
             
-            # 2. Load Model with Flash Attention if available (Faster)
-            use_flash_attn = "flash_attention_2" if torch.cuda.get_device_capability()[0] >= 8 else "eager"
-            
+            # 2. Device Map Strategy: "balanced" helps split between GPU/CPU if needed
             self.model = Qwen2VLForConditionalGeneration.from_pretrained(
                 config.VISION_MODEL_PATH,
                 quantization_config=quantization_config,
                 device_map="auto",
-                attn_implementation=use_flash_attn
+                low_cpu_mem_usage=True
             )
             
+            # 3. Limit Image Resolution (Crucial for VRAM)
+            # Reducing max_pixels from 768*28*28 to 512*28*28 significantly drops VRAM usage
             self.processor = AutoProcessor.from_pretrained(
                 config.VISION_MODEL_PATH, 
                 min_pixels=256*28*28, 
-                max_pixels=768*28*28 
+                max_pixels=512*28*28 
             )
 
-            # 3. Setup Tokens for Soft-Probability Scoring
+            # Setup Tokens
             positive_words = ["Yes", "yes", "Circuit", "circuit", "Diagram", "True"]
             negative_words = ["No", "no", "Plot", "plot", "Graph", "graph", "False", "Chart"]
-            
             self.pos_token_ids = self._get_token_ids(positive_words)
             self.neg_token_ids = self._get_token_ids(negative_words)
             
-            print(f"[Vision] Soft-Score Tokens Loaded: {len(self.pos_token_ids)} pos, {len(self.neg_token_ids)} neg")
-
         except Exception as e:
             print(f"[Vision Critical Error] {e}")
             raise e
 
     def _get_token_ids(self, word_list):
-        """Helper: Resolves token IDs for a list of words, handling tokenizer nuances."""
         tokenizer = self.processor.tokenizer
         ids = []
         for word in word_list:
@@ -59,27 +56,20 @@ class VisionAgent:
                     ids.append(tokens[0])
         return list(set(ids))
 
+    def _clear_memory(self):
+        """Forces CUDA cache clearing. Essential for 8GB cards."""
+        gc.collect()
+        torch.cuda.empty_cache()
+
     def get_classification_score(self, image_path, caption):
-        """Returns a 'Soft Probability' (0.0 to 1.0) that the image is a Quantum Circuit."""
+        self._clear_memory() # Clear before starting
         try:
             image = Image.open(image_path).convert("RGB")
+            prompt = f"Context: {caption[:200]}. Is this strictly a Quantum Circuit diagram? Answer Yes or No."
             
-            prompt = f"""Analyze this image.
-            Context: "{caption}"
-            
-            Is this image a Quantum Circuit diagram? 
-            (Versus a data plot, graph, or bar chart).
-            
-            Answer:""" 
-            
-            messages = [
-                {"role": "user", "content": [
-                    {"type": "image", "image": image},
-                    {"type": "text", "text": prompt}
-                ]}
-            ]
-            
+            messages = [{"role": "user", "content": [{"type": "image", "image": image}, {"type": "text", "text": prompt}]}]
             text_input = self.processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+            
             inputs = self.processor(text=[text_input], images=[image], padding=True, return_tensors="pt").to(self.model.device)
             
             with torch.no_grad():
@@ -91,38 +81,29 @@ class VisionAgent:
                 neg_score = probs[self.neg_token_ids].sum().item()
                 
                 if (pos_score + neg_score) > 0:
-                    final_score = pos_score / (pos_score + neg_score)
-                else:
-                    final_score = 0.0 
-                    
-                return final_score
+                    return pos_score / (pos_score + neg_score)
+                return 0.0
 
         except Exception as e:
             print(f"[Vision Error] Soft-Score failed: {e}")
             return 0.0
 
     def extract_details(self, image_path, caption, paper_context):
-        """
-        Extracts structural details AND algorithm names into JSON.
-        """
+        self._clear_memory() # Clear before heavy generation
         try:
             image = Image.open(image_path).convert("RGB")
             
-            # --- UPDATED PROMPT FOR ALGORITHM EXTRACTION ---
+            # Simplified Prompt to reduce context length
             prompt = f"""
-            Analyze this Quantum Physics image.
-            Context Caption: "{caption}"
-            Paper Excerpt: "{paper_context[:800]}"
+            Analyze this image.
+            Context: "{caption[:300]}"
+            Excerpt: "{paper_context[:500]}"
 
-            Task: Extract details if this is a QUANTUM CIRCUIT.
+            If this is a QUANTUM CIRCUIT, extract details.
+            1. Algorithm (e.g. Grover, VQE).
+            2. List Gates explicitly.
             
-            1. **Reasoning**: Briefly explain visual features (wires, gates).
-            2. **Algorithm**: Identify the specific algorithm (e.g., "Grover", "Shor", "VQE", "QFT", "Teleportation") based on the caption or specific gate patterns. If generic/unknown, use "Unknown".
-            3. **Qubit Count**: Count horizontal lines.
-            4. **Gates**: List text inside boxes (e.g. H, X, CNOT).
-            
-            Output strictly valid JSON. No markdown.
-            Format:
+            Output strictly valid JSON:
             {{
                 "is_circuit": true,
                 "reasoning": "...",
@@ -132,34 +113,28 @@ class VisionAgent:
             }}
             """
             
-            messages = [
-                {"role": "user", "content": [
-                    {"type": "image", "image": image},
-                    {"type": "text", "text": prompt}
-                ]}
-            ]
-            
+            messages = [{"role": "user", "content": [{"type": "image", "image": image}, {"type": "text", "text": prompt}]}]
             text_input = self.processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
             inputs = self.processor(text=[text_input], images=[image], padding=True, return_tensors="pt").to(self.model.device)
             
             with torch.no_grad():
-                outputs = self.model.generate(**inputs, max_new_tokens=512, do_sample=False)
+                # Lower max_new_tokens to prevent "runaway" generation
+                outputs = self.model.generate(**inputs, max_new_tokens=256, do_sample=False)
             
             generated_ids = outputs[0][len(inputs.input_ids[0]):]
             response_text = self.processor.decode(generated_ids, skip_special_tokens=True)
             
-            # Parsing Logic
+            # Fallback cleanup for the " infinite loop" bug
+            if "![ ]" in response_text or "(![]" in response_text:
+                return {"is_circuit": False, "reasoning": "Model Collapse Error"}
+
             clean_text = response_text.replace("```json", "").replace("```", "").strip()
             json_match = re.search(r"\{.*\}", clean_text, re.DOTALL)
             
             if json_match:
                 return json.loads(json_match.group(0))
             else:
-                return {
-                    "is_circuit": False, 
-                    "reasoning": "Model output invalid JSON", 
-                    "raw_output": clean_text
-                }
+                return {"is_circuit": False, "reasoning": "Invalid JSON", "raw": clean_text}
 
         except Exception as e:
             return {"is_circuit": False, "error": str(e)}
