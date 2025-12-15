@@ -13,7 +13,7 @@ class VisionAgent:
         try:
             quantization_config = BitsAndBytesConfig(
                 load_in_4bit=True,
-                llm_int4_enable_fp32_cpu_offload=True
+                llm_int4_enable_fp32_cpu_offload=True,
                 bnb_4bit_compute_dtype=torch.float16
             )
             self.model = Qwen2VLForConditionalGeneration.from_pretrained(
