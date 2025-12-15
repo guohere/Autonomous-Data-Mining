@@ -14,6 +14,7 @@ class VisionAgent:
             quantization_config = BitsAndBytesConfig(
                 load_in_4bit=True,
                 llm_int4_enable_fp32_cpu_offload=True
+                bnb_4bit_compute_dtype=torch.float16
             )
             self.model = Qwen2VLForConditionalGeneration.from_pretrained(
                 config.VISION_MODEL_PATH,
@@ -35,8 +36,8 @@ class VisionAgent:
 
     def get_classification_score(self, image_path, caption):
         """
-        Fast binary classification to filter out obvious non-circuits (Plots, Graphs).
-        Returns a probability score (0.0 to 1.0).
+        Fast binary classification to filter out obvious non-circuits.
+        Includes NaN/Inf safeguards.
         """
         torch.cuda.empty_cache()
         gc.collect()
@@ -61,10 +62,26 @@ class VisionAgent:
             with torch.no_grad():
                 outputs = self.model.generate(**inputs, max_new_tokens=1, return_dict_in_generate=True, output_scores=True, do_sample=False)
             
-            yes_score = outputs.scores[0][0][self.yes_token_id].item()
-            no_score = outputs.scores[0][0][self.no_token_id].item()
-            probs = torch.softmax(torch.tensor([yes_score, no_score]), dim=0)
-            return probs[0].item()
+            # --- SAFEGUARD BLOCK ---
+            # 1. Extract raw logits
+            yes_logit = outputs.scores[0][0][self.yes_token_id]
+            no_logit = outputs.scores[0][0][self.no_token_id]
+
+            # 2. Check for NaN or Infinity in raw outputs before math
+            if torch.isnan(yes_logit) or torch.isnan(no_logit) or \
+               torch.isinf(yes_logit) or torch.isinf(no_logit):
+                print(f"[Vision Warning] Model output NaN/Inf for {os.path.basename(image_path)}")
+                return 0.0 # Default to reject if model is broken
+
+            # 3. Calculate softmax safely
+            probs = torch.softmax(torch.tensor([yes_logit.item(), no_logit.item()]), dim=0)
+            score = probs[0].item()
+
+            # 4. Final NaN check on the result
+            if str(score).lower() == 'nan': 
+                return 0.0
+                
+            return score
             
         except Exception as e:
             print(f"[Vision Error] Score failed: {e}")
