@@ -12,36 +12,43 @@ class VisionAgent:
     def __init__(self):
         print(f"[Vision] Loading {config.VISION_MODEL_PATH} (Low-VRAM Mode)...")
         try:
+            # 1. Aggressive 4-bit Quantization for Consumer GPUs
             quantization_config = BitsAndBytesConfig(
                 load_in_4bit=True,
                 bnb_4bit_use_double_quant=True,
                 bnb_4bit_quant_type="nf4",
                 bnb_4bit_compute_dtype=torch.float16
             )
+            
+            # 2. Load Model
             self.model = Qwen2VLForConditionalGeneration.from_pretrained(
                 config.VISION_MODEL_PATH,
                 quantization_config=quantization_config,
                 device_map="auto",
                 low_cpu_mem_usage=True
             )
+            
+            # 3. Limit Image Resolution (Crucial for VRAM)
             self.processor = AutoProcessor.from_pretrained(
                 config.VISION_MODEL_PATH, 
                 min_pixels=256*28*28, 
                 max_pixels=512*28*28 
             )
 
-            # Tokens
+            # 4. Setup Classification Tokens
             self.pos_token_ids = self._get_token_ids(["Yes", "yes", "Circuit", "circuit", "Diagram", "True"])
             self.neg_token_ids = self._get_token_ids(["No", "no", "Plot", "plot", "Graph", "graph", "False", "Chart"])
             
-            # --- REFINED KEYWORDS ---
-            # Only boost if it REALLY sounds like a circuit
+            # 5. Hybrid Scoring Keywords
+            # Strong Boost: Explicitly mentions circuit types
             self.strong_circuit_keywords = [
-                "quantum circuit", "gate sequence", "logic circuit", "compiled circuit", "ansatz"
+                "quantum circuit", "gate sequence", "logic circuit", 
+                "compiled circuit", "ansatz", "circuit diagram"
             ]
-            # Penalize syntax definitions, plots, and tables
+            # Penalty: Explicitly mentions data plots or syntax tables
             self.negative_keywords = [
-                "plot", "graph", "data", "curve", "fidelity", "error rate", "syntax", "definition", "table"
+                "plot", "graph", "data", "curve", "fidelity", 
+                "error rate", "syntax", "definition", "table", "performance"
             ]
 
         except Exception as e:
@@ -49,15 +56,18 @@ class VisionAgent:
             raise e
 
     def _get_token_ids(self, word_list):
+        """Helper to pre-calculate token IDs for fast scoring."""
         tokenizer = self.processor.tokenizer
         ids = []
         for word in word_list:
+            # Check both "Word" and " Word" (prefixed space)
             for c in [word, " " + word]:
                 tokens = tokenizer.encode(c, add_special_tokens=False)
                 if len(tokens) == 1: ids.append(tokens[0])
         return list(set(ids))
 
     def _clear_memory(self):
+        """Forces CUDA cache clearing."""
         gc.collect()
         torch.cuda.empty_cache()
 
@@ -76,25 +86,28 @@ class VisionAgent:
         # 3. Common LLM Fixes
         # Fix Python Booleans (True -> true)
         json_str = json_str.replace(": True", ": true").replace(": False", ": false")
-        # Fix Trailing Commas in lists/objects
+        # Fix Trailing Commas in lists/objects (e.g., [1, 2,] -> [1, 2])
         json_str = re.sub(r",\s*([\]}])", r"\1", json_str)
+        # Fix missing quotes around keys (e.g., {gates: ...} -> {"gates": ...})
+        json_str = re.sub(r"([{,])\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*:", r'\1"\2":', json_str)
         
         return json_str
 
     def get_classification_score(self, image_path, caption):
+        """
+        Calculates HYBRID Score: 70% Vision + 30% Text.
+        """
         self._clear_memory()
         
         caption_lower = str(caption).lower()
         text_score = 0.0
         
-        # Only boost for STRONG keywords
+        # Text Logic
         if any(k in caption_lower for k in self.strong_circuit_keywords):
-            text_score = 1.0
-            
-        # Immediate penalty for syntax/plots
+            text_score = 1.0  # Strong Boost
         if any(k in caption_lower for k in self.negative_keywords):
-            text_score = -0.5 # Negative score to drag it down
-
+            text_score = -0.5 # Drag Down
+            
         try:
             image = Image.open(image_path).convert("RGB")
             prompt = f"Context: {caption[:200]}. Is this strictly a Quantum Circuit diagram? Answer Yes or No."
@@ -113,10 +126,9 @@ class VisionAgent:
                 
                 vision_score = pos / (pos + neg) if (pos + neg) > 0 else 0.0
 
-            # 3. Combine 
-            # If text_score is negative, it will punish the vision score heavily
+            # Hybrid Combination
             if text_score < 0:
-                final_score = vision_score * 0.5 
+                final_score = vision_score * 0.5 # Penalty
             elif text_score > 0:
                 final_score = (vision_score * 0.70) + (text_score * 0.30)
             else:
@@ -125,9 +137,13 @@ class VisionAgent:
             return max(0.0, min(1.0, final_score))
 
         except Exception as e:
+            # Fallback to a low score if Vision fails
             return 0.0
 
     def extract_details(self, image_path, caption, paper_context):
+        """
+        Extracts structural details (gates, algorithm) using robust parsing.
+        """
         self._clear_memory()
         try:
             image = Image.open(image_path).convert("RGB")
@@ -173,13 +189,12 @@ class VisionAgent:
                 try:
                     data = ast.literal_eval(clean_str)
                 except:
-                    # Attempt 3: Regex Rescue (Last Resort for just getting the gates)
-                    pass
+                    return {"is_circuit": False, "reasoning": "Unrecoverable JSON", "raw": response_text}
 
             if not isinstance(data, dict):
-                 return {"is_circuit": False, "reasoning": "Unrecoverable JSON", "raw": response_text}
+                 return {"is_circuit": False, "reasoning": "Output not a Dict", "raw": response_text}
 
-            # --- LOGIC GATES ---
+            # --- LOGIC GATES (Validation) ---
             if data.get("is_circuit", False):
                 gates = data.get("gates", [])
                 
