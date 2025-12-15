@@ -20,7 +20,7 @@ DEBUG_LOG_PATH = f"debug_log_FULL_{TIMESTAMP}.json"
 FINAL_DATASET_NAME = f"dataset_full_{TIMESTAMP}.jsonl"
 FINAL_DATASET_PATH = os.path.join(os.path.dirname(config.FINAL_JSON_PATH), FINAL_DATASET_NAME)
 
-VISION_THRESHOLD = 0.40 
+VISION_THRESHOLD = 0.80 
 
 NEGATIVE_KEYWORDS = [
     "plot", "graph", "performance", "error rate", 
