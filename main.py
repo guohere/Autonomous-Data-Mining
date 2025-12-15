@@ -167,7 +167,7 @@ def main():
                     real_score = vision.get_classification_score(fig['image_path'], fig['caption'])
                     debug_entry['confidence'] = round(real_score, 4)
                     
-                    if real_score > 0.5:
+                    if real_score > 0.7:
                         
                         # 3. Deep Extraction & Logic Check
                         descriptions, positions = miner.extract_context(full_text, fig['figure_number'])
