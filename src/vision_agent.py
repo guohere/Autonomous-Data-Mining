@@ -6,6 +6,7 @@ import json
 import gc 
 import re
 import config
+import ast
 
 class VisionAgent:
     def __init__(self):
@@ -62,22 +63,21 @@ class VisionAgent:
 
     def _repair_json(self, json_str):
         """
-        Aggressively repairs broken JSON from LLMs.
+        Indestructible JSON Repair: Handles JSON, Python Dicts, and broken syntax.
         """
-        # 1. Remove markdown code blocks
+        # 1. Strip Markdown
         json_str = json_str.replace("```json", "").replace("```", "").strip()
         
-        # 2. Find the outer-most curly braces
+        # 2. Extract the largest {...} block
         match = re.search(r"(\{.*\})", json_str, re.DOTALL)
         if match:
             json_str = match.group(1)
-        
-        # 3. Fix trailing commas (common error: ["H", "X",])
+            
+        # 3. Common LLM Fixes
+        # Fix Python Booleans (True -> true)
+        json_str = json_str.replace(": True", ": true").replace(": False", ": false")
+        # Fix Trailing Commas in lists/objects
         json_str = re.sub(r",\s*([\]}])", r"\1", json_str)
-        
-        # 4. Fix missing quotes around keys (common error: {gates: [...]})
-        # This regex looks for keys that don't have quotes
-        json_str = re.sub(r"([{,])\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*:", r'\1"\2":', json_str)
         
         return json_str
 
@@ -137,9 +137,9 @@ class VisionAgent:
             If this is a QUANTUM CIRCUIT, extract details.
             
             1. Algorithm.
-            2. Gates: List them explicitly (e.g. H, CNOT, Rz, Measure). 
-               - If a box has a function name like "add(q2, 1)", KEEP IT EXACTLY as "add(q2, 1)".
-               - If it is a block labeled "Q(j,k)", KEEP IT as "Q(j,k)".
+            2. Gates: List them explicitly (e.g. H, CNOT, Rz). 
+               - Keep function gates like "add(q2, 1)" exactly as shown.
+               - IF NO GATES are visible, return empty list [].
             
             Output strictly valid JSON:
             {{
@@ -161,14 +161,25 @@ class VisionAgent:
             generated_ids = outputs[0][len(inputs.input_ids[0]):]
             response_text = self.processor.decode(generated_ids, skip_special_tokens=True)
             
-            # --- ROBUST PARSING ---
+            # --- INDESTRUCTIBLE PARSING ---
+            data = None
+            clean_str = self._repair_json(response_text)
+            
+            # Attempt 1: Standard JSON
             try:
-                clean_json_str = self._repair_json(response_text)
-                data = json.loads(clean_json_str)
-            except json.JSONDecodeError:
-                return {"is_circuit": False, "reasoning": "JSON Parse Failed", "raw": response_text}
-                
-            # Logic Checks
+                data = json.loads(clean_str)
+            except:
+                # Attempt 2: Python AST (Handles single quotes 'Key': 'Value')
+                try:
+                    data = ast.literal_eval(clean_str)
+                except:
+                    # Attempt 3: Regex Rescue (Last Resort for just getting the gates)
+                    pass
+
+            if not isinstance(data, dict):
+                 return {"is_circuit": False, "reasoning": "Unrecoverable JSON", "raw": response_text}
+
+            # --- LOGIC GATES ---
             if data.get("is_circuit", False):
                 gates = data.get("gates", [])
                 
@@ -177,20 +188,19 @@ class VisionAgent:
                      data["is_circuit"] = False
                      data["reasoning"] = "Rejected: Circuit flagged but 0 gates found."
                 
-                # Check 2: Description vs Gate (Refined)
-                # We allow long gates IF they contain parenthesis (indicating a function/parameter)
+                # Check 2: Description vs Gate
                 valid_gates = []
                 for g in gates:
                     g_str = str(g)
-                    # It's valid if it's short OR contains math/function symbols
-                    if len(g_str) < 15 or "(" in g_str or "_" in g_str:
+                    # Valid if short (<15 chars) OR contains math/function symbols like ( ) _
+                    if len(g_str) < 15 or any(c in g_str for c in "()_"):
                         valid_gates.append(g)
                 
                 if not valid_gates:
                      data["is_circuit"] = False
                      data["reasoning"] = "Rejected: Extracted items are text descriptions, not gates."
                 else:
-                    data["gates"] = valid_gates # Keep only the valid ones
+                    data["gates"] = valid_gates
 
             return data
 

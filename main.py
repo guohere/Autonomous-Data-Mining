@@ -15,11 +15,15 @@ from src.pdf_processor import PDFProcessor
 
 # --- CONFIGURATION ---
 TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M")
-DEBUG_LOG_PATH = f"debug_log_{TIMESTAMP}.json"
+DEBUG_LOG_PATH = f"debug_log_TRIAL_{TIMESTAMP}.json"
 
 # *** DYNAMIC DATASET NAME (JSONL format) ***
-FINAL_DATASET_NAME = f"dataset_63_{TIMESTAMP}.jsonl"
+FINAL_DATASET_NAME = f"dataset_trial_{TIMESTAMP}.jsonl"
 FINAL_DATASET_PATH = os.path.join(os.path.dirname(config.FINAL_JSON_PATH), FINAL_DATASET_NAME)
+
+# *** CALIBRATED THRESHOLD ***
+# 0.40 allows "noisy" circuits (Hybrid Score ~0.50) while rejecting plots (Score ~0.35)
+VISION_THRESHOLD = 0.40 
 
 NEGATIVE_KEYWORDS = [
     "plot", "graph", "performance", "error rate", 
@@ -43,9 +47,7 @@ GATE_MAPPING = {
 }
 
 def clean_gates(raw_list):
-    """
-    Normalizes gate names using the knowledge base.
-    """
+    """Normalizes gate names using the knowledge base."""
     cleaned = []
     if not isinstance(raw_list, list): return []
     
@@ -61,7 +63,6 @@ def clean_gates(raw_list):
             if g_lower in GATE_MAPPING:
                 cleaned.append(GATE_MAPPING[g_lower])
             else:
-                # Keep unknown/custom gates as-is
                 cleaned.append(str(g_name))
                 
     return list(set(cleaned))
@@ -80,7 +81,7 @@ def save_debug(entry):
         except: pass
 
 def main():
-    print(f"--- Starting Project Exam {config.EXAM_ID} ---")
+    print(f"--- Starting TRIAL RUN (First 10 Papers) ---")
     print(f"--- Saving Dataset to: {FINAL_DATASET_PATH} ---")
     
     if not os.path.exists(config.PAPER_LIST_PATH):
@@ -88,7 +89,11 @@ def main():
         return
 
     with open(config.PAPER_LIST_PATH, 'r') as f:
-        paper_list = [line.strip() for line in f if line.strip()]
+        all_papers = [line.strip() for line in f if line.strip()]
+        
+    # *** TRIAL LIMIT ***
+    paper_list = all_papers[:10] 
+    print(f"--- Loaded {len(paper_list)} papers for trial ---")
 
     # Initialize Modules
     extractor = FigureExtractor() 
@@ -103,7 +108,7 @@ def main():
     total_extracted = 0
     
     # --- SETUP CSV ---
-    csv_filename = f"paper_list_counts_63_{TIMESTAMP}.csv"
+    csv_filename = f"trial_run_log_{TIMESTAMP}.csv"
     csv_path = os.path.join(os.path.dirname(config.CSV_OUTPUT_PATH), csv_filename)
     
     print(f"--- Tracking Progress in: {csv_path} ---")
@@ -114,14 +119,9 @@ def main():
     try:
         for paper_id in tqdm(paper_list, desc="Processing Papers"):
             
-            if total_extracted >= config.TARGET_IMAGES:
-                print(f"\n[Goal Reached] Collected {total_extracted} images.")
-                break
-            
             pdf_path = download_paper(paper_id, session=session)
             if not pdf_path:
                 paper_counts[paper_id] = 0
-                paper_details[paper_id] = "Download Failed"
                 with open(csv_path, 'a', newline='') as f:
                     csv.writer(f).writerow([paper_id, 0, "Download Failed"])
                 continue
@@ -159,15 +159,13 @@ def main():
                         except: pass
                         continue
 
-                    # 2. Vision Score (Fast Pass)
-                    # 7B model is slower, so we want to filter out obvious garbage.
-                    # Threshold 0.2 keeps almost everything that "might" be a circuit.
+                    # 2. Vision Score (Hybrid 70/30)
                     real_score = vision.get_classification_score(fig['image_path'], fig['caption'])
                     debug_entry['confidence'] = round(real_score, 4)
                     
-                    if real_score > 0.2:
+                    if real_score > VISION_THRESHOLD:
                         
-                        # 3. Deep Extraction & Logic Check (Smart Pass)
+                        # 3. Deep Extraction & Logic Check
                         descriptions, positions = miner.extract_context(full_text, fig['figure_number'])
                         entry_key = os.path.basename(fig['image_path'])
                         paper_context_str = " ".join(descriptions)
@@ -181,11 +179,10 @@ def main():
                         debug_entry['model_output'] = details
                         
                         # --- THE LOGIC GATE ---
-                        # If the VLM analysis says "is_circuit": false, we REJECT it.
                         if details.get("is_circuit") is False:
                             debug_entry['status'] = "REJECTED_LOGIC_CHECK"
                             reason = details.get('reasoning', 'Not a circuit')
-                            tqdm.write(f"   [-] REJECTED (Logic): {fig['figure_number']} - {reason}")
+                            # tqdm.write(f"   [-] REJECTED (Logic): {fig['figure_number']} - {reason}") # Less spam
                             try: os.remove(fig['image_path'])
                             except: pass
                             save_debug(debug_entry)
@@ -195,8 +192,11 @@ def main():
                         debug_entry['status'] = "ACCEPTED"
 
                         # 4. Data Processing
-                        raw_gates = details.get('gates', []) # Key matches 7B prompt
+                        raw_gates = details.get('gates', [])
                         cleaned_gates_list = clean_gates(raw_gates)
+
+                        # Fix Key: Vision Agent returns 'algorithm', fallback to 'Unknown'
+                        algo_name = details.get('algorithm', 'Unknown')
 
                         entry_data = {
                             "image_id": entry_key,
@@ -205,7 +205,7 @@ def main():
                             "figure_number": fig['figure_number'],
                             "caption": fig['caption'],
                             "quantum_gates": cleaned_gates_list,
-                            "quantum_problem": details.get('algorithm_name', 'Unknown'),
+                            "quantum_problem": algo_name,
                             "qubit_count": details.get('qubit_count', 0),
                             "descriptions": descriptions,
                             "text_position": positions,
@@ -223,10 +223,9 @@ def main():
 
                         valid_count_this_paper += 1
                         total_extracted += 1
-                        current_paper_figs.append(f"P{fig['page']}-Fig{fig['figure_number']}({real_score:.2f})")
+                        current_paper_figs.append(f"Fig{fig['figure_number']}({real_score:.2f})")
                         
-                        tqdm.write(f"   [+] VALID HIT: {entry_key}")
-                        tqdm.write(f"       Paper Stats: {valid_count_this_paper} found | Total Global: {total_extracted}")
+                        tqdm.write(f"   [+] VALID HIT: {entry_key} ({algo_name})")
 
                     else:
                         debug_entry['status'] = f"REJECTED_LOW_CONF ({real_score:.2f})"
