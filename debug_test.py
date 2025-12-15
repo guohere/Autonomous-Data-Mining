@@ -62,7 +62,14 @@ def main():
                 if len(figures) > 0:
                     print(f"   [i] Found {len(figures)} figures. Analyzing...")
 
+                processed_images = set()
+
                 for fig in figures:
+                    
+                    if fig['image_path'] in processed_images:
+                        continue
+                    processed_images.add(fig['image_path'])
+
                     if not os.path.exists(fig['image_path']): continue
 
                     # 1. Vision Score
