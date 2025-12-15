@@ -1,25 +1,36 @@
+import csv
+import json
 import os
 import requests
-import json
-import re
-import gc
-import torch
-from PIL import Image
+import shutil
+from datetime import datetime
 from tqdm import tqdm
-from transformers import Qwen2VLForConditionalGeneration, AutoProcessor, BitsAndBytesConfig
 
-# Import your existing tools
 import config
 from src.downloader import download_paper, USER_AGENT
-from src.pdf_processor import PDFProcessor
 from src.extractor import FigureExtractor
+from src.vision_agent import VisionAgent
 from src.text_miner import TextMiner
+from src.pdf_processor import PDFProcessor
 
 # --- CONFIGURATION ---
-# We use the papers from your logs that failed
-TEST_PAPERS = ["2510.07280", "2504.01914"] 
-DEBUG_JSONL_PATH = "debug_dataset_fixed.jsonl"
-DEBUG_IMAGE_DIR = "debug_images"
+TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M")
+DEBUG_LOG_PATH = f"debug_log_{TIMESTAMP}.json"
+
+# *** DYNAMIC DATASET NAME (JSONL format) ***
+FINAL_DATASET_NAME = f"dataset_DEBUG_{TIMESTAMP}.jsonl"
+FINAL_DATASET_PATH = os.path.join(os.path.dirname(config.FINAL_JSON_PATH), FINAL_DATASET_NAME)
+
+# --- DEBUG SETTINGS ---
+# Process ALL images to see what the model thinks, even if it's low confidence
+DEBUG_THRESHOLD = -1.0  
+MAX_PAPERS = 1  # Only process 1 paper for fast debugging
+
+NEGATIVE_KEYWORDS = [
+    "plot", "graph", "performance", "error rate", 
+    "fidelity", "learning curve", "confusion matrix",
+    "architecture overview", "neural network"
+]
 
 # --- GATE KNOWLEDGE BASE ---
 GATE_MAPPING = {
@@ -40,10 +51,13 @@ def clean_gates(raw_list):
     """Normalizes gate names using the knowledge base."""
     cleaned = []
     if not isinstance(raw_list, list): return []
+    
     for item in raw_list:
         g_name = ""
-        if isinstance(item, dict): g_name = item.get("gate", "Unknown")
-        elif isinstance(item, str): g_name = item
+        if isinstance(item, dict):
+            g_name = item.get("gate", "Unknown")
+        elif isinstance(item, str):
+            g_name = item
         
         if g_name:
             g_lower = str(g_name).lower().strip()
@@ -51,191 +65,141 @@ def clean_gates(raw_list):
                 cleaned.append(GATE_MAPPING[g_lower])
             else:
                 cleaned.append(str(g_name))
+                
     return list(set(cleaned))
 
-# --- FIXED VISION AGENT (Embedded) ---
-class VisionAgentFixed:
-    def __init__(self):
-        print(f"[Vision] Loading {config.VISION_MODEL_PATH} (8-bit Mode)...")
+def save_debug(entry):
+    """Appends debug entry to a list in a JSON file."""
+    if not os.path.exists(DEBUG_LOG_PATH):
+        with open(DEBUG_LOG_PATH, 'w') as f:
+            json.dump([entry], f, indent=4)
+    else:
         try:
-            quantization_config = BitsAndBytesConfig(
-                load_in_8bit=True,
-                llm_int8_enable_fp32_cpu_offload=True
-            )
-            self.model = Qwen2VLForConditionalGeneration.from_pretrained(
-                config.VISION_MODEL_PATH,
-                quantization_config=quantization_config,
-                device_map="auto",
-                attn_implementation="eager"
-            )
-            self.processor = AutoProcessor.from_pretrained(
-                config.VISION_MODEL_PATH, 
-                min_pixels=256*28*28, 
-                max_pixels=768*28*28 
-            )
-            self.yes_token_id = self.processor.tokenizer.encode("Yes", add_special_tokens=False)[0]
-            self.no_token_id = self.processor.tokenizer.encode("No", add_special_tokens=False)[0]
-        except Exception as e:
-            print(f"[Vision Critical Error] {e}")
-            raise e
+            with open(DEBUG_LOG_PATH, 'r') as f:
+                data = json.load(f)
+            data.append(entry)
+            with open(DEBUG_LOG_PATH, 'w') as f:
+                json.dump(data, f, indent=4)
+        except: pass
 
-    def get_classification_score(self, image_path, caption):
-        torch.cuda.empty_cache()
-        gc.collect()
-        try:
-            image = Image.open(image_path).convert("RGB")
-            prompt = f"""Analyze this image. Context Caption: "{caption}"
-            Visual Checklist:
-            1. POSITIVE SIGNS (Quantum Circuit): Horizontal wire lines, Box gates, Control dots.
-            2. NEGATIVE SIGNS (Data Plot): X/Y Axis, Scatter points, Curves, Bar charts.
-            Question: Is this strictly a QUANTUM CIRCUIT diagram? Answer strictly Yes or No."""
-            
-            messages = [{"role": "user", "content": [{"type": "image", "image": image}, {"type": "text", "text": prompt}]}]
-            text_input = self.processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-            inputs = self.processor(text=[text_input], images=[image], padding=True, return_tensors="pt").to(self.model.device)
-            
-            with torch.no_grad():
-                outputs = self.model.generate(**inputs, max_new_tokens=1, return_dict_in_generate=True, output_scores=True, do_sample=False)
-            
-            yes_score = outputs.scores[0][0][self.yes_token_id].item()
-            no_score = outputs.scores[0][0][self.no_token_id].item()
-            probs = torch.softmax(torch.tensor([yes_score, no_score]), dim=0)
-            return probs[0].item()
-        except Exception as e:
-            print(f"[Vision Error] Score failed: {e}")
-            return 0.0
-
-    def extract_details(self, image_path, caption, paper_context):
-        try:
-            image = Image.open(image_path).convert("RGB")
-            
-            # Use the ROBUST prompt
-            prompt = f"""
-            You are an expert Quantum Physicist. Analyze this image.
-            CONTEXT: Caption: "{caption}"
-            
-            --- TASK ---
-            1. VERIFY: Does it have X/Y Axis ticks? (If yes, return "is_circuit": false)
-            2. EXTRACT: If it is a circuit, list gates and qubit count.
-            
-            --- OUTPUT FORMAT (Strict JSON) ---
-            {{
-                "is_circuit": true,
-                "qubit_count": 3,
-                "gates_detected": [ {{"gate": "H"}}, {{"gate": "CNOT"}} ],
-                "algorithm": "Shor"
-            }}
-            OR
-            {{
-                "is_circuit": false,
-                "reasoning": "Plot with axis"
-            }}
-            """
-            
-            messages = [{"role": "user", "content": [{"type": "image", "image": image}, {"type": "text", "text": prompt}]}]
-            text_input = self.processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
-            inputs = self.processor(text=[text_input], images=[image], padding=True, return_tensors="pt").to(self.model.device)
-            
-            with torch.no_grad():
-                outputs = self.model.generate(**inputs, max_new_tokens=300, do_sample=False)
-            
-            output_text = self.processor.batch_decode(outputs, skip_special_tokens=True)[0]
-            
-            # === CRITICAL FIX: ISOLATE RESPONSE FROM PROMPT ===
-            # We split by "assistant" to ignore the prompt instructions
-            if "assistant" in output_text:
-                response_text = output_text.split("assistant")[-1]
-            else:
-                response_text = output_text
-                
-            clean_text = response_text.replace("```json", "").replace("```", "").strip()
-            
-            # Regex to find JSON *within the response*
-            json_match = re.search(r"\{.*\}", clean_text, re.DOTALL)
-            
-            if json_match:
-                return json.loads(json_match.group(0))
-            else:
-                return {"is_circuit": False, "error": "No JSON found in response", "raw_response": response_text[:200]}
-
-        except Exception as e:
-            return {"is_circuit": False, "error": str(e)}
-
-# --- MAIN DEBUG RUN ---
-def debug_run():
-    print("=== STARTING VISION DEBUG RUN (FIXED) ===")
-    print(f"--- Saving Debug Dataset to: {DEBUG_JSONL_PATH} ---")
+def main():
+    print(f"--- Starting DEBUG Mode ---")
+    print(f"--- Log File: {DEBUG_LOG_PATH} ---")
     
-    if os.path.exists(DEBUG_JSONL_PATH): os.remove(DEBUG_JSONL_PATH)
-    if not os.path.exists(DEBUG_IMAGE_DIR): os.makedirs(DEBUG_IMAGE_DIR)
+    if not os.path.exists(config.PAPER_LIST_PATH):
+        print(f"Error: Put paper list in {config.PAPER_LIST_PATH}")
+        return
 
-    # Use the embedded FIXED agent
-    vision = VisionAgentFixed()
-    extractor = FigureExtractor()
+    with open(config.PAPER_LIST_PATH, 'r') as f:
+        # TAKE ONLY THE FIRST PAPER
+        paper_list = [line.strip() for line in f if line.strip()][:MAX_PAPERS]
+
+    print(f"--- Processing {len(paper_list)} Paper(s): {paper_list} ---")
+
+    # Initialize Modules
+    extractor = FigureExtractor() 
+    vision = VisionAgent()        
     miner = TextMiner()
+    
     session = requests.Session()
     session.headers.update({"User-Agent": USER_AGENT})
-    
-    for paper_id in TEST_PAPERS:
-        print(f"\n\n>>> PROCESSING PAPER: {paper_id}")
-        pdf_path = download_paper(paper_id, session=session)
-        if not pdf_path: continue
-            
-        proc = PDFProcessor(pdf_path)
-        full_text = proc.get_full_text()
-        figures = extractor.extract_figures(pdf_path, DEBUG_IMAGE_DIR)
-        
-        print(f"Found {len(figures)} figures.")
-        
-        for fig in figures:
-            print(f"\n   --- Analyzing {fig['figure_number']} ---")
-            
-            # 1. Classify
-            score = vision.get_classification_score(fig['image_path'], fig['caption'])
-            print(f"   [SCORE] {score:.4f}")
-            
-            # Lower threshold for debug to see failures
-            if score > 0.2:
-                # 2. Extract
-                descriptions, positions = miner.extract_context(full_text, fig['figure_number'])
-                context = " ".join(descriptions)
-                
-                details = vision.extract_details(fig['image_path'], fig['caption'], context)
-                
-                # 3. Clean Gates
-                raw_gates = details.get('gates_detected', [])
-                cleaned_gates = clean_gates(raw_gates)
-                
-                # 4. Logic Check
-                is_valid = details.get("is_circuit", False)
-                print(f"   [LOGIC] Valid Circuit? {is_valid}")
-                if not is_valid:
-                    print(f"   [REASON] {details.get('reasoning', 'No reasoning')}")
-                    print(f"   [RAW ERROR] {details.get('raw_response', '')}")
 
-                # 5. Save Entry
-                entry_data = {
-                    "image_id": os.path.basename(fig['image_path']),
-                    "arxiv_id": paper_id,
-                    "page_number": fig['page'],
-                    "figure_number": fig['figure_number'],
-                    "caption": fig['caption'],
-                    "quantum_gates": cleaned_gates,
-                    "quantum_problem": details.get('algorithm', 'Unknown'),
-                    "qubit_count": details.get('qubit_count', 0),
-                    "analysis_full": details,
-                    "hybrid_score": score,
-                    "DEBUG_STATUS": "ACCEPTED" if (score > 0.5 and is_valid) else "REJECTED"
-                }
+    try:
+        for paper_id in tqdm(paper_list, desc="Debugging Papers"):
+            
+            pdf_path = download_paper(paper_id, session=session)
+            if not pdf_path:
+                print(f"Download failed for {paper_id}")
+                continue
 
-                with open(DEBUG_JSONL_PATH, 'a', encoding='utf-8') as f:
-                    json.dump(entry_data, f, ensure_ascii=False)
-                    f.write('\n')
+            pdf_processor = PDFProcessor(pdf_path) 
+            
+            try:
+                full_text = pdf_processor.get_full_text()
+                figures = extractor.extract_figures(pdf_path, config.FINAL_IMAGE_DIR)
                 
-                if is_valid:
-                    print(f"   [SUCCESS] Gates Found: {cleaned_gates}")
+                if len(figures) > 0:
+                    tqdm.write(f"   [i] Found {len(figures)} figures. Analyzing ALL...")
 
-    print(f"\n=== DEBUG RUN COMPLETE. CHECK {DEBUG_JSONL_PATH} ===")
+                for fig in figures:
+                    if not os.path.exists(fig['image_path']):
+                        continue
+
+                    # Prep debug entry
+                    debug_entry = {
+                        "paper_id": paper_id,
+                        "figure": f"P{fig['page']}-Fig{fig['figure_number']}",
+                        "caption": fig['caption'][:100], # Short preview
+                        "status": "PENDING",
+                        "score": 0.0,
+                        "raw_vision_output": None
+                    }
+
+                    # 1. Vision Score
+                    real_score = vision.get_classification_score(fig['image_path'], fig['caption'])
+                    debug_entry['score'] = round(real_score, 4)
+                    
+                    # IGNORE KEYWORDS/SCORE THRESHOLD FOR DEBUGGING
+                    # We want to force the model to talk to us
+                    
+                    # 2. Extract Context
+                    descriptions, positions = miner.extract_context(full_text, fig['figure_number'])
+                    paper_context_str = " ".join(descriptions)
+
+                    # 3. Run VLM Detail Extraction
+                    print(f"\n   [>] Asking VLM about Fig {fig['figure_number']} (Score: {real_score:.2f})...")
+                    details = vision.extract_details(
+                        fig['image_path'], 
+                        fig['caption'], 
+                        paper_context_str
+                    )
+                    debug_entry['raw_vision_output'] = details
+
+                    # 4. Check logic (but don't delete, just log)
+                    is_circuit = details.get("is_circuit", False)
+                    debug_entry['is_circuit_pred'] = is_circuit
+                    
+                    if is_circuit:
+                        debug_entry['status'] = "ACCEPTED"
+                        print(f"   [+] ACCEPTED: {details.get('gates', [])}")
+                        
+                        # Save to dataset
+                        cleaned_gates_list = clean_gates(details.get('gates', []))
+                        
+                        # KEY FIX: Use 'algorithm' instead of 'algorithm_name'
+                        algo_name = details.get('algorithm', 'Unknown') 
+                        if algo_name == "Unknown":
+                            # Fallback check
+                            algo_name = details.get('algorithm_name', 'Unknown')
+
+                        entry_data = {
+                            "image_id": os.path.basename(fig['image_path']),
+                            "arxiv_id": paper_id,
+                            "caption": fig['caption'],
+                            "quantum_gates": cleaned_gates_list,
+                            "quantum_problem": algo_name,
+                            "qubit_count": details.get('qubit_count', 0),
+                            "analysis_full": details
+                        }
+                        
+                        with open(FINAL_DATASET_PATH, 'a', encoding='utf-8') as f:
+                            json.dump(entry_data, f)
+                            f.write('\n')
+                    else:
+                        debug_entry['status'] = "REJECTED_MODEL_SAID_NO"
+                        print(f"   [-] REJECTED: {details.get('reasoning', 'No reasoning')}")
+
+                    save_debug(debug_entry)
+
+            except Exception as e:
+                print(f"[Error] {paper_id}: {e}")
+            finally:
+                pdf_processor.close() 
+
+    finally:
+        session.close()
+        print(f"\n--- DEBUG DONE ---")
+        print(f"Check {DEBUG_LOG_PATH} for full model thoughts.")
 
 if __name__ == "__main__":
-    debug_run()
+    main()
