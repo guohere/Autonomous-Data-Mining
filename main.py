@@ -12,7 +12,7 @@ from src.extractor import FigureExtractor
 from src.vision_agent import VisionAgent
 from src.text_miner import TextMiner
 from src.pdf_processor import PDFProcessor
-from src.caption_matcher import CaptionMatcher  # <--- NEW IMPORT
+from src.caption_matcher import CaptionMatcher
 
 # --- CONFIGURATION ---
 TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M")
@@ -23,7 +23,6 @@ FINAL_DATASET_NAME = f"dataset_full_{TIMESTAMP}.jsonl"
 FINAL_DATASET_PATH = os.path.join(os.path.dirname(config.FINAL_JSON_PATH), FINAL_DATASET_NAME)
 
 # *** CALIBRATED THRESHOLD ***
-# 0.40 = Rejects Physics Plots (Score ~0.35) | Accepts Noisy Circuits (Score ~0.50)
 VISION_THRESHOLD = 0.40 
 
 NEGATIVE_KEYWORDS = [
@@ -84,13 +83,14 @@ def save_debug(entry):
 def main():
     print(f"--- Starting FULL PIPELINE ---")
     print(f"--- Dataset Output: {FINAL_DATASET_PATH} ---")
+    print(f"--- Target Goal: {config.TARGET_IMAGES} Images ---")
     
     if not os.path.exists(config.PAPER_LIST_PATH):
         print(f"Error: Put paper list in {config.PAPER_LIST_PATH}")
         return
 
     with open(config.PAPER_LIST_PATH, 'r') as f:
-        # Load first 10 for trial, or remove [:10] for full run
+        # Load ALL papers
         paper_list = [line.strip() for line in f if line.strip()]
         
     print(f"--- Processing {len(paper_list)} papers ---")
@@ -112,9 +112,16 @@ def main():
         writer = csv.writer(f)
         writer.writerow(["Arxiv ID", "Extracted Images", "Details"])
 
+    total_extracted = 0
+
     try:
         for paper_id in tqdm(paper_list, desc="Processing Papers"):
             
+            # --- GLOBAL STOP CONDITION 1 ---
+            if total_extracted >= config.TARGET_IMAGES:
+                print(f"\n[GOAL REACHED] Collected {total_extracted} images. Stopping pipeline.")
+                break
+
             # 1. Download Paper
             pdf_path = download_paper(paper_id, session=session)
             if not pdf_path:
@@ -139,7 +146,6 @@ def main():
                     continue
                 
                 # --- DOUBLE CONFIRMATION LOGIC ---
-                # Group YOLO figs by page
                 figures_by_page = {}
                 for fig in raw_figures:
                     p = fig['page']
@@ -149,21 +155,13 @@ def main():
                 confirmed_figures = []
 
                 for page_num, yolo_figs in figures_by_page.items():
-                    # Get Text Ground Truth (PyMuPDF uses 0-index usually, extractor uses 1-index)
-                    # Adjust index if necessary based on your extractor's behavior
                     text_figs = caption_matcher.get_figures_on_page(page_num - 1) 
                     
-                    # Sort YOLO figs top-to-bottom (assuming list order approximates this or rely on bbox)
-                    # For safety, you might want to sort yolo_figs by bbox[1] if available
-                    
                     for i, fig in enumerate(yolo_figs):
-                        # Match 1st image to 1st text caption, 2nd to 2nd...
                         if i < len(text_figs):
-                            # OVERWRITE NUMBER with text-confirmed number
                             true_num = text_figs[i]['number']
                             fig['figure_number'] = true_num
                             
-                            # RENAME FILE to match true number (Avoids P5_Fig0.png generic names)
                             old_path = fig['image_path']
                             new_name = f"{paper_id}_p{page_num}_fig{true_num}.png"
                             new_path = os.path.join(os.path.dirname(old_path), new_name)
@@ -180,9 +178,13 @@ def main():
                 if len(confirmed_figures) > 0:
                     tqdm.write(f"   [i] {paper_id}: Processing {len(confirmed_figures)} confirmed figures.")
 
-                processed_paths = set() # Avoid duplicates
+                processed_paths = set() 
 
                 for fig in confirmed_figures:
+                    # --- GLOBAL STOP CONDITION 2 (Mid-Paper) ---
+                    if total_extracted >= config.TARGET_IMAGES:
+                        break
+
                     if not os.path.exists(fig['image_path']): continue
                     if fig['image_path'] in processed_paths: continue
                     processed_paths.add(fig['image_path'])
@@ -241,7 +243,6 @@ def main():
                             "arxiv_id": paper_id,
                             "page_number": fig['page'],
                             "figure_number": fig['figure_number'],
-                            "hybrid_score": real_score,
                             "caption": fig['caption'],
                             "quantum_gates": cleaned_gates_list,
                             "quantum_problem": algo_name,
@@ -249,6 +250,7 @@ def main():
                             "descriptions": descriptions,
                             "text_position": positions,
                             "analysis_full": details,
+                            "hybrid_score": real_score
                         }
 
                         # F. Save to JSONL
@@ -260,9 +262,10 @@ def main():
                             print(f"Error Saving JSONL: {e}")
 
                         valid_count_this_paper += 1
-                        # NEW LOG FORMAT: PageX_FigY
+                        total_extracted += 1  # <--- INCREMENT GLOBAL COUNTER
+                        
                         current_paper_figs.append(f"Page{fig['page']}_Fig{fig['figure_number']}({real_score:.2f})")
-                        tqdm.write(f"   [+] HIT: Page{fig['page']}-Fig{fig['figure_number']} ({algo_name})")
+                        tqdm.write(f"   [+] HIT ({total_extracted}/{config.TARGET_IMAGES}): Page{fig['page']}-Fig{fig['figure_number']}")
 
                     else:
                         debug_entry['status'] = f"REJECTED_LOW_CONF ({real_score:.2f})"
