@@ -28,8 +28,6 @@ NEGATIVE_KEYWORDS = [
 ]
 
 # --- GATE KNOWLEDGE BASE ---
-# Maps standard VLM readings to canonical names.
-# Unknown gates (like "Vf") are passed through by clean_gates() automatically.
 GATE_MAPPING = {
     "hadamard": "H", "h-gate": "H", "h": "H",
     "cnot": "CNOT", "cx": "CNOT", "controlled-x": "CNOT", "controlled-not": "CNOT",
@@ -46,9 +44,7 @@ GATE_MAPPING = {
 
 def clean_gates(raw_list):
     """
-    Normalizes gate names. 
-    If a gate is in GATE_MAPPING, it normalizes it.
-    If NOT in mapping (e.g., 'Vf', 'U_k'), it preserves the raw text.
+    Normalizes gate names using the knowledge base.
     """
     cleaned = []
     if not isinstance(raw_list, list): return []
@@ -126,7 +122,6 @@ def main():
             if not pdf_path:
                 paper_counts[paper_id] = 0
                 paper_details[paper_id] = "Download Failed"
-                # Write 0 to CSV immediately
                 with open(csv_path, 'a', newline='') as f:
                     csv.writer(f).writerow([paper_id, 0, "Download Failed"])
                 continue
@@ -164,14 +159,15 @@ def main():
                         except: pass
                         continue
 
-                    # 2. Vision Score (First Pass)
-                    # Lower threshold to 0.2 to catch 'maybe' circuits and let VLM Logic decide
+                    # 2. Vision Score (Fast Pass)
+                    # 7B model is slower, so we want to filter out obvious garbage.
+                    # Threshold 0.2 keeps almost everything that "might" be a circuit.
                     real_score = vision.get_classification_score(fig['image_path'], fig['caption'])
                     debug_entry['confidence'] = round(real_score, 4)
                     
                     if real_score > 0.2:
                         
-                        # 3. Deep Extraction & Logic Check (Second Pass)
+                        # 3. Deep Extraction & Logic Check (Smart Pass)
                         descriptions, positions = miner.extract_context(full_text, fig['figure_number'])
                         entry_key = os.path.basename(fig['image_path'])
                         paper_context_str = " ".join(descriptions)
@@ -185,7 +181,7 @@ def main():
                         debug_entry['model_output'] = details
                         
                         # --- THE LOGIC GATE ---
-                        # VLM explicitly checks for axis/plots. If false, we reject.
+                        # If the VLM analysis says "is_circuit": false, we REJECT it.
                         if details.get("is_circuit") is False:
                             debug_entry['status'] = "REJECTED_LOGIC_CHECK"
                             reason = details.get('reasoning', 'Not a circuit')
@@ -198,8 +194,8 @@ def main():
 
                         debug_entry['status'] = "ACCEPTED"
 
-                        # 4. Data Cleaning & Saving
-                        raw_gates = details.get('gates_detected', [])
+                        # 4. Data Processing
+                        raw_gates = details.get('gates', []) # Key matches 7B prompt
                         cleaned_gates_list = clean_gates(raw_gates)
 
                         entry_data = {
@@ -208,12 +204,9 @@ def main():
                             "page_number": fig['page'],
                             "figure_number": fig['figure_number'],
                             "caption": fig['caption'],
-                            
-                            # Fields required by spec
                             "quantum_gates": cleaned_gates_list,
-                            "quantum_problem": details.get('algorithm', 'Unknown'),
+                            "quantum_problem": details.get('algorithm_name', 'Unknown'),
                             "qubit_count": details.get('qubit_count', 0),
-                            
                             "descriptions": descriptions,
                             "text_position": positions,
                             "analysis_full": details,

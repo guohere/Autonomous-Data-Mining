@@ -9,11 +9,11 @@ import config
 
 class VisionAgent:
     def __init__(self):
-        print(f"[Vision] Loading {config.VISION_MODEL_PATH} (8-bit Mode)...")
+        print(f"[Vision] Loading {config.VISION_MODEL_PATH} (4-bit Mode)...")
         try:
             quantization_config = BitsAndBytesConfig(
-                load_in_8bit=True,
-                llm_int8_enable_fp32_cpu_offload=True
+                load_in_4bit=True,
+                llm_int4_enable_fp32_cpu_offload=True
             )
             self.model = Qwen2VLForConditionalGeneration.from_pretrained(
                 config.VISION_MODEL_PATH,
@@ -71,18 +71,15 @@ class VisionAgent:
             return 0.0
 
     def extract_details(self, image_path, caption, paper_context):
-        """
-        Deep extraction with Visual Dictionary and Logical Validation.
-        """
         try:
             image = Image.open(image_path).convert("RGB")
             
-            # --- HYBRID PROMPT: VISUAL DICTIONARY + OCR STRATEGY ---
+            # --- 7B OPTIMIZED PROMPT ---
+            # 7B models are good at "Chain of Thought". We ask it to "think" first.
             prompt = f"""
-            You are an expert Quantum Physicist. Analyze this image to determine if it is a valid Quantum Circuit Diagram.
+            Analyze this image from a Quantum Physics paper.
             
-            CONTEXT:
-            Caption: "{caption}"
+            Context: "{caption}"
             Paper Excerpt: "{paper_context[:800]}"
 
             --- VISUAL DICTIONARY ---
@@ -93,35 +90,34 @@ class VisionAgent:
                - **Single-Qubit**: Boxes on wires. **STRATEGY: READ THE TEXT INSIDE THE BOX.** (e.g., H, X, Z, Ry, U3, Vf, A).
                - **Multi-Qubit**: Vertical lines connecting wires with dots ($\bullet$) or crossed circles ($\oplus$).
                - **Measurement**: Meter icons or boxes labeled 'M'.
-            
-            --- TASK ---
-            STEP 1: **Verification (Crucial)**
-            - Does this image contain **Axis Ticks**, **Scatter Points**, **Bar Charts**, or **Function Curves**? 
-              -> If YES, it is a PLOT. Return "is_circuit": false.
-            - Does this image contain **Horizontal Wires** with **Gate Boxes**?
-              -> If YES, it is a CIRCUIT. Return "is_circuit": true.
 
-            STEP 2: **Extraction (Only if Circuit)**
-            - **Algorithm**: Look at the Caption. Does it name a specific algorithm (e.g., "Grover", "VQE")? If not, return "Unknown".
-            - **Gates**: Read the exact text labels inside every box or symbol you see. Do not guess. If a box says "Vf", output "Vf".
+            --- TASK 1: REASONING ---
+            First, describe what you see.
+            - Do you see X/Y axes with numerical ticks? (If yes, it is a Plot).
+            - Do you see parallel horizontal lines with boxes on them? (If yes, it is a Circuit).
             
-            --- OUTPUT FORMAT (Strict JSON) ---
+            --- TASK 2: EXTRACTION ---
+            If it is a CIRCUIT:
+            1. **Algorithm**: Is a specific algorithm named in the caption (e.g., Grover, VQE)? If not, use "Unknown".
+            2. **Gates**: Read the text inside the boxes explicitly. List them exactly as they appear.
+            
+            --- OUTPUT FORMAT (JSON ONLY) ---
+            Return a valid JSON object. Do not output markdown code blocks.
+            
+            Example of Valid Output:
             {{
                 "is_circuit": true,
+                "reasoning": "I see horizontal qubit lines and H gates. No axes found.",
                 "qubit_count": 3,
-                "algorithm": "Unknown", 
-                "gates_detected": [
-                    {{"gate": "READ_TEXT_FROM_BOX_1"}},
-                    {{"gate": "READ_TEXT_FROM_BOX_2"}},
-                    {{"gate": "if more..."}}
-                ],
-                "description": "Brief summary of the circuit."
+                "gates": ["H", "CNOT", "Rz"]
+                "algorithm_name": "Unknown",
             }}
             
-            OR (If Invalid):
+            Example of Invalid Output:
             {{
                 "is_circuit": false,
-                "reasoning": "This is a performance plot with X/Y axes."
+                "reasoning": "This image contains a coordinate system with data points.",
+                "gates": []
             }}
             """
             
@@ -130,13 +126,12 @@ class VisionAgent:
             inputs = self.processor(text=[text_input], images=[image], padding=True, return_tensors="pt").to(self.model.device)
             
             with torch.no_grad():
-                # Increased tokens to allow for detailed JSON
-                outputs = self.model.generate(**inputs, max_new_tokens=350, do_sample=False)
+                # 7B needs a bit more room to think
+                outputs = self.model.generate(**inputs, max_new_tokens=512, do_sample=False)
             
             output_text = self.processor.batch_decode(outputs, skip_special_tokens=True)[0]
             
-            # --- PARSING FIX: ISOLATE RESPONSE FROM PROMPT ---
-            # This prevents the regex from grabbing the example JSON in the prompt
+            # --- PARSING ---
             if "assistant" in output_text:
                 response_text = output_text.split("assistant")[-1]
             else:
@@ -144,18 +139,14 @@ class VisionAgent:
                 
             clean_text = response_text.replace("```json", "").replace("```", "").strip()
             
-            # Regex to find JSON object
+            # Robust Regex
+            import re
             json_match = re.search(r"\{.*\}", clean_text, re.DOTALL)
             
             if json_match:
                 return json.loads(json_match.group(0))
             else:
-                # Fallback: Model refused to output JSON or output plain text
-                return {
-                    "is_circuit": False, 
-                    "reasoning": "Model output invalid JSON", 
-                    "raw": clean_text[:200]
-                }
+                return {"is_circuit": False, "reasoning": "Model output invalid JSON", "raw": clean_text}
 
         except Exception as e:
             return {"is_circuit": False, "error": str(e)}

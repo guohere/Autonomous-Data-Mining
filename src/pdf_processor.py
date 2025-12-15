@@ -1,69 +1,56 @@
 import fitz  # PyMuPDF
-import os
 import re
-from PIL import Image
-import io
-import config
-
-def is_caption(text):
-    return bool(re.match(r"^\s*(fig|figure|fig\.)\s*(\d+)", text, re.IGNORECASE))
-
-def get_fig_number(text):
-    match = re.search(r"(\d+)", text)
-    return int(match.group(1)) if match else 0
 
 class PDFProcessor:
     def __init__(self, pdf_path):
+        self.pdf_path = pdf_path
         self.doc = fitz.open(pdf_path)
-        self.filename = os.path.basename(pdf_path).replace(".pdf", "")
 
     def get_full_text(self):
-        """Returns clean text without captions."""
-        full_text = []
+        full_text = ""
         for page in self.doc:
-            blocks = page.get_text("blocks")
-            blocks.sort(key=lambda b: b[1])
-            for b in blocks:
-                if not is_caption(b[4]):
-                    full_text.append(b[4])
-        return "\n".join(full_text)
+            full_text += page.get_text()
+        return full_text
 
-    def extract_figures(self):
-        """Returns list of dicts with cropped image paths and metadata."""
-        figures = []
-        
-        for i, page in enumerate(self.doc):
-            blocks = page.get_text("blocks")
-            captions = [b for b in blocks if is_caption(b[4])]
-            
-            for cap in captions:
-                # [Simplified Logic] Crop area above caption
-                r = fitz.Rect(cap[:4])
-                # Heuristic: Take the full width of column above caption
-                clip_rect = fitz.Rect(max(0, r.x0 - 250), max(0, r.y0 - 300), min(page.rect.width, r.x1 + 250), r.y0)
-                
-                try:
-                    pix = page.get_pixmap(clip=clip_rect, dpi=200)
-                    if pix.height < 50 or pix.width < 50: continue
-                    
-                    fig_num = get_fig_number(cap[4])
-                    img_filename = f"{self.filename}_Fig{fig_num}.png"
-                    save_path = os.path.join(config.FINAL_IMAGE_DIR, img_filename)
-                    
-                    img = Image.open(io.BytesIO(pix.tobytes("png")))
-                    img.save(save_path)
+    def extract_captions_on_page(self, page_index):
+        """
+        Scans the page for text starting with 'Fig.' or 'Figure'.
+        Returns list of dicts: {'number': int, 'bbox': fitz.Rect, 'text': str}
+        """
+        try:
+            page = self.doc[page_index]
+            text_blocks = page.get_text("dict")["blocks"]
+            captions = []
 
+            # Regex for "Fig 1", "Figure 1", "Fig. 1"
+            # It captures the number in group(1)
+            pattern = re.compile(r"^(?:Fig(?:ure)?\.?)\s*(\d+)", re.IGNORECASE)
+
+            for block in text_blocks:
+                if "lines" not in block: continue
+                for line in block["lines"]:
+                    # We check the first span of the line for the "Fig X" starter
+                    if not line["spans"]: continue
                     
+                    first_span = line["spans"][0]
+                    text = first_span["text"].strip()
                     
-                    figures.append({
-                        "image_path": save_path,
-                        "caption": cap[4].strip(),
-                        "page": i + 1,
-                        "number": fig_num
-                    })
-                except Exception as e:
-                    continue
-        return figures
+                    match = pattern.search(text)
+                    if match:
+                        fig_num = int(match.group(1))
+                        
+                        # Reconstruct full caption text from all spans in this block
+                        full_caption = " ".join([s["text"] for line in block["lines"] for s in line["spans"]])
+                        
+                        captions.append({
+                            'number': fig_num,
+                            'bbox': fitz.Rect(block["bbox"]), # Use block bbox for robust matching
+                            'text': full_caption
+                        })
+            return captions
+        except Exception as e:
+            print(f"[PDF Warning] Caption scan failed on p{page_index}: {e}")
+            return []
 
     def close(self):
         self.doc.close()

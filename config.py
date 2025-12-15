@@ -15,7 +15,8 @@ FINAL_JSON_PATH = os.path.join(DATA_DIR, f"dataset_{EXAM_ID}.json")
 CSV_OUTPUT_PATH = os.path.join(BASE_DIR, f"paper_list_counts_{EXAM_ID}.csv")
 
 # --- MODEL SETTINGS ---
-VISION_MODEL_PATH = "Qwen/Qwen2-VL-2B-Instruct"
+#VISION_MODEL_PATH = "Qwen/Qwen2-VL-2B-Instruct"
+VISION_MODEL_PATH = "Qwen/Qwen2-VL-7B-Instruct"
 EMBEDDING_MODEL = 'all-MiniLM-L6-v2'
 
 # Create directories if they don't exist
