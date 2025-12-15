@@ -65,7 +65,15 @@ class VisionAgent:
         self._clear_memory() # Clear before starting
         try:
             image = Image.open(image_path).convert("RGB")
-            prompt = f"Context: {caption[:200]}. Is this strictly a Quantum Circuit diagram? Answer Yes or No."
+            prompt = f"""Context: {caption[:200]}. 
+            Quantum circuit diagram:
+              “A schematic showing qubits as parallel horizontal wires with time flowing left to right. 
+              Boxes or symbols labeled with gate names (H, X, Z, CNOT, Rx, etc.) sit on the wires. 
+              Multi‑qubit gates use control dots connected by vertical lines to target symbols, 
+              and measurements use meter or ‘M’ symbols on the right.”​
+
+            Is this strictly a Quantum Circuit diagram? Answer Yes or No.
+            """
             
             messages = [{"role": "user", "content": [{"type": "image", "image": image}, {"type": "text", "text": prompt}]}]
             text_input = self.processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
@@ -99,6 +107,10 @@ class VisionAgent:
             Excerpt: "{paper_context[:500]}"
 
             If this is a QUANTUM CIRCUIT, extract details.
+            
+            Quantum gates: “Individual operations on qubits drawn as labeled boxes or symbols on the wires; 
+            single‑qubit gates (H, X, Z, rotations) act on one wire, 
+            and controlled gates (CNOT, CZ, Toffoli) show control dots connected to a target symbol on another wire.
             
             1. Algorithm (e.g. Grover, VQE).
             2. List Gates explicitly (H, CNOT, Measure). Do not list labels like "State Preparation".
