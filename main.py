@@ -17,7 +17,7 @@ from src.pdf_processor import PDFProcessor
 TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M")
 DEBUG_LOG_PATH = f"debug_log_{TIMESTAMP}.json"
 
-# *** DYNAMIC DATASET NAME (JSONL format for scalability) ***
+# *** DYNAMIC DATASET NAME (JSONL format) ***
 FINAL_DATASET_NAME = f"dataset_63_{TIMESTAMP}.jsonl"
 FINAL_DATASET_PATH = os.path.join(os.path.dirname(config.FINAL_JSON_PATH), FINAL_DATASET_NAME)
 
@@ -27,8 +27,9 @@ NEGATIVE_KEYWORDS = [
     "architecture overview", "neural network"
 ]
 
-# --- NEW: GATE KNOWLEDGE BASE ---
-# Maps various VLM outputs to standard canonical names
+# --- GATE KNOWLEDGE BASE ---
+# Maps standard VLM readings to canonical names.
+# Unknown gates (like "Vf") are passed through by clean_gates() automatically.
 GATE_MAPPING = {
     "hadamard": "H", "h-gate": "H", "h": "H",
     "cnot": "CNOT", "cx": "CNOT", "controlled-x": "CNOT", "controlled-not": "CNOT",
@@ -45,30 +46,29 @@ GATE_MAPPING = {
 
 def clean_gates(raw_list):
     """
-    Normalizes gate names using the knowledge base.
-    Handles both ["H", "CNOT"] and [{"gate": "H"}, ...] formats.
+    Normalizes gate names. 
+    If a gate is in GATE_MAPPING, it normalizes it.
+    If NOT in mapping (e.g., 'Vf', 'U_k'), it preserves the raw text.
     """
     cleaned = []
     if not isinstance(raw_list, list): return []
     
     for item in raw_list:
-        # Extract string from Dict or String
         g_name = ""
         if isinstance(item, dict):
             g_name = item.get("gate", "Unknown")
         elif isinstance(item, str):
             g_name = item
         
-        # Normalize
         if g_name:
             g_lower = str(g_name).lower().strip()
             if g_lower in GATE_MAPPING:
                 cleaned.append(GATE_MAPPING[g_lower])
             else:
-                # Keep original if not in map, but capitalize for consistency
+                # Keep unknown/custom gates as-is
                 cleaned.append(str(g_name))
                 
-    return list(set(cleaned)) # Remove duplicates
+    return list(set(cleaned))
 
 def save_debug(entry):
     if not os.path.exists(DEBUG_LOG_PATH):
@@ -126,6 +126,7 @@ def main():
             if not pdf_path:
                 paper_counts[paper_id] = 0
                 paper_details[paper_id] = "Download Failed"
+                # Write 0 to CSV immediately
                 with open(csv_path, 'a', newline='') as f:
                     csv.writer(f).writerow([paper_id, 0, "Download Failed"])
                 continue
@@ -163,13 +164,14 @@ def main():
                         except: pass
                         continue
 
-                    # 2. Vision Score (Fast Pass)
+                    # 2. Vision Score (First Pass)
+                    # Lower threshold to 0.2 to catch 'maybe' circuits and let VLM Logic decide
                     real_score = vision.get_classification_score(fig['image_path'], fig['caption'])
                     debug_entry['confidence'] = round(real_score, 4)
                     
-                    if real_score > 0.7:
+                    if real_score > 0.2:
                         
-                        # 3. Deep Extraction & Logic Check
+                        # 3. Deep Extraction & Logic Check (Second Pass)
                         descriptions, positions = miner.extract_context(full_text, fig['figure_number'])
                         entry_key = os.path.basename(fig['image_path'])
                         paper_context_str = " ".join(descriptions)
@@ -182,21 +184,21 @@ def main():
                         )
                         debug_entry['model_output'] = details
                         
-                        # --- NEW: LOGICAL VALIDATION CHECK ---
-                        # If VLM says "is_circuit": false, we reject it even if score was high.
-                        # This filters out plots that looked like circuits to the small model.
+                        # --- THE LOGIC GATE ---
+                        # VLM explicitly checks for axis/plots. If false, we reject.
                         if details.get("is_circuit") is False:
                             debug_entry['status'] = "REJECTED_LOGIC_CHECK"
-                            tqdm.write(f"   [-] REJECTED (Logic): {fig['figure_number']} - Model says: {details.get('reasoning', 'Not a circuit')}")
+                            reason = details.get('reasoning', 'Not a circuit')
+                            tqdm.write(f"   [-] REJECTED (Logic): {fig['figure_number']} - {reason}")
                             try: os.remove(fig['image_path'])
                             except: pass
                             save_debug(debug_entry)
                             continue 
-                        # -------------------------------------
+                        # ----------------------
 
                         debug_entry['status'] = "ACCEPTED"
 
-                        # --- NEW: USE CLEAN_GATES ---
+                        # 4. Data Cleaning & Saving
                         raw_gates = details.get('gates_detected', [])
                         cleaned_gates_list = clean_gates(raw_gates)
 
@@ -207,9 +209,9 @@ def main():
                             "figure_number": fig['figure_number'],
                             "caption": fig['caption'],
                             
-                            # Mapped Data
+                            # Fields required by spec
                             "quantum_gates": cleaned_gates_list,
-                            "quantum_problem": details.get('algorithm', 'Unknown'), # Matches 'algorithm' key from new prompt
+                            "quantum_problem": details.get('algorithm', 'Unknown'),
                             "qubit_count": details.get('qubit_count', 0),
                             
                             "descriptions": descriptions,
@@ -218,7 +220,7 @@ def main():
                             "hybrid_score": real_score
                         }
 
-                        # Save JSONL
+                        # Save to JSONL
                         try:
                             with open(FINAL_DATASET_PATH, 'a', encoding='utf-8') as f:
                                 json.dump(entry_data, f, ensure_ascii=False)
@@ -235,7 +237,6 @@ def main():
 
                     else:
                         debug_entry['status'] = f"REJECTED_LOW_CONF ({real_score:.2f})"
-                        # tqdm.write(f"   [-] REJECTED: {fig['figure_number']} (Score: {real_score:.4f})")
                         try: os.remove(fig['image_path'])
                         except: pass
 

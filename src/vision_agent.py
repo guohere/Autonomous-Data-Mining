@@ -26,7 +26,7 @@ class VisionAgent:
                 min_pixels=256*28*28, 
                 max_pixels=768*28*28 
             )
-            # Token IDs for fast classification
+            # Token IDs for fast classification (Yes/No)
             self.yes_token_id = self.processor.tokenizer.encode("Yes", add_special_tokens=False)[0]
             self.no_token_id = self.processor.tokenizer.encode("No", add_special_tokens=False)[0]
         except Exception as e:
@@ -36,6 +36,7 @@ class VisionAgent:
     def get_classification_score(self, image_path, caption):
         """
         Fast binary classification to filter out obvious non-circuits (Plots, Graphs).
+        Returns a probability score (0.0 to 1.0).
         """
         torch.cuda.empty_cache()
         gc.collect()
@@ -71,13 +72,12 @@ class VisionAgent:
 
     def extract_details(self, image_path, caption, paper_context):
         """
-        Deep extraction with a LOGICAL CHECK.
-        The model can reject the image if it realizes it's not a circuit, even if classification passed.
+        Deep extraction with Visual Dictionary and Logical Validation.
         """
         try:
             image = Image.open(image_path).convert("RGB")
             
-            # --- IMPROVED PROMPT WITH "ESCAPE HATCH" ---
+            # --- HYBRID PROMPT: VISUAL DICTIONARY + OCR STRATEGY ---
             prompt = f"""
             You are an expert Quantum Physicist. Analyze this image to determine if it is a valid Quantum Circuit Diagram.
             
@@ -87,37 +87,35 @@ class VisionAgent:
 
             --- VISUAL DICTIONARY ---
             1. **Quantum Circuit**: Must have parallel horizontal lines (wires) representing qubits. 
-                - Wires: Distinct, parallel horizontal lines.Labels: Often text on the far left (e.g., $|0\rangle$, $q_0$, $q_1$).
-                - Structure: A "grid-like" appearance where objects (gates) are aligned sequentially on the lines.
-                - Flow: Time flows left to right; the right side often ends with measurement blocks.
-
+               - Wires: Distinct, parallel horizontal lines. Labels on left (e.g., $|0\rangle$, $q_0$).
+               - Flow: Time flows left to right.
             2. **Quantum Gates**: 
-               - **Single-Qubit**: Boxes on wires labeled [H, X, Y, Z, S, T, Rx, Ry, Rz, U].
-               - **Multi-Qubit**: Vertical lines connecting wires. Look for Control Dots (black circles) and Targets (circled plus '⊕' for CNOT).
-               - **Measurement**: Box with a 'meter' arc/dial icon or labeled 'M'.
+               - **Single-Qubit**: Boxes on wires. **STRATEGY: READ THE TEXT INSIDE THE BOX.** (e.g., H, X, Z, Ry, U3, Vf, A).
+               - **Multi-Qubit**: Vertical lines connecting wires with dots ($\bullet$) or crossed circles ($\oplus$).
+               - **Measurement**: Meter icons or boxes labeled 'M'.
             
             --- TASK ---
             STEP 1: **Verification (Crucial)**
-            Does this image contain **Axis Ticks**, **Scatter Points**, **Bar Charts**, or **Function Curves**? 
-            -> If YES, it is a PLOT. Return "is_circuit": false.
-            Does this image contain **Horizontal Wires** with **Gate Boxes**?
-            -> If YES, it is a CIRCUIT. Return "is_circuit": true.
+            - Does this image contain **Axis Ticks**, **Scatter Points**, **Bar Charts**, or **Function Curves**? 
+              -> If YES, it is a PLOT. Return "is_circuit": false.
+            - Does this image contain **Horizontal Wires** with **Gate Boxes**?
+              -> If YES, it is a CIRCUIT. Return "is_circuit": true.
 
             STEP 2: **Extraction (Only if Circuit)**
-            - Count the horizontal wires (qubits).
-            - List every gate found. Read the text inside the boxes.
+            - **Algorithm**: Look at the Caption. Does it name a specific algorithm (e.g., "Grover", "VQE")? If not, return "Unknown".
+            - **Gates**: Read the exact text labels inside every box or symbol you see. Do not guess. If a box says "Vf", output "Vf".
             
             --- OUTPUT FORMAT (Strict JSON) ---
             {{
                 "is_circuit": true,
                 "qubit_count": 3,
-                "qubit_labels": ["q0", "q1", "q2"],
+                "algorithm": "Unknown", 
                 "gates_detected": [
-                    {{"gate": "H", "location": "q0"}},
-                    {{"gate": "CNOT", "control": "q0", "target": "q1"}},
-                    {{"gate": "Rz", "location": "q2", "param": "theta"}}
+                    {{"gate": "READ_TEXT_FROM_BOX_1"}},
+                    {{"gate": "READ_TEXT_FROM_BOX_2"}},
+                    {{"gate": "if more..."}}
                 ],
-                "description": "State preparation circuit using Hadamard and CNOTs."
+                "description": "Brief summary of the circuit."
             }}
             
             OR (If Invalid):
@@ -132,27 +130,32 @@ class VisionAgent:
             inputs = self.processor(text=[text_input], images=[image], padding=True, return_tensors="pt").to(self.model.device)
             
             with torch.no_grad():
-                outputs = self.model.generate(**inputs, max_new_tokens=300, do_sample=False)
+                # Increased tokens to allow for detailed JSON
+                outputs = self.model.generate(**inputs, max_new_tokens=350, do_sample=False)
             
             output_text = self.processor.batch_decode(outputs, skip_special_tokens=True)[0]
             
-            # --- ROBUST PARSING LOGIC ---
-            # 1. Strip Markdown
-            clean_text = output_text.replace("```json", "").replace("```", "").strip()
-            
-            # 2. Find JSON content
-            start = clean_text.find("{")
-            end = clean_text.rfind("}")
-            
-            if start != -1 and end != -1:
-                json_str = clean_text[start : end + 1]
-                try:
-                    data = json.loads(json_str)
-                    return data
-                except json.JSONDecodeError:
-                    return {"is_circuit": False, "error": "JSON Parse Error", "raw": output_text}
+            # --- PARSING FIX: ISOLATE RESPONSE FROM PROMPT ---
+            # This prevents the regex from grabbing the example JSON in the prompt
+            if "assistant" in output_text:
+                response_text = output_text.split("assistant")[-1]
             else:
-                return {"is_circuit": False, "error": "No JSON found", "raw": output_text}
+                response_text = output_text
+                
+            clean_text = response_text.replace("```json", "").replace("```", "").strip()
+            
+            # Regex to find JSON object
+            json_match = re.search(r"\{.*\}", clean_text, re.DOTALL)
+            
+            if json_match:
+                return json.loads(json_match.group(0))
+            else:
+                # Fallback: Model refused to output JSON or output plain text
+                return {
+                    "is_circuit": False, 
+                    "reasoning": "Model output invalid JSON", 
+                    "raw": clean_text[:200]
+                }
 
         except Exception as e:
-            return {"error": str(e)}
+            return {"is_circuit": False, "error": str(e)}
