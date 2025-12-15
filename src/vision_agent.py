@@ -89,19 +89,19 @@ class VisionAgent:
             return 0.0
 
     def extract_details(self, image_path, caption, paper_context):
-        self._clear_memory() # Clear before heavy generation
+        self._clear_memory() 
         try:
             image = Image.open(image_path).convert("RGB")
             
-            # Simplified Prompt to reduce context length
             prompt = f"""
             Analyze this image.
             Context: "{caption[:300]}"
             Excerpt: "{paper_context[:500]}"
 
             If this is a QUANTUM CIRCUIT, extract details.
+            
             1. Algorithm (e.g. Grover, VQE).
-            2. List Gates explicitly.
+            2. List Gates explicitly (H, CNOT, Measure). Do not list labels like "State Preparation".
             
             Output strictly valid JSON:
             {{
@@ -118,13 +118,11 @@ class VisionAgent:
             inputs = self.processor(text=[text_input], images=[image], padding=True, return_tensors="pt").to(self.model.device)
             
             with torch.no_grad():
-                # Lower max_new_tokens to prevent "runaway" generation
                 outputs = self.model.generate(**inputs, max_new_tokens=256, do_sample=False)
             
             generated_ids = outputs[0][len(inputs.input_ids[0]):]
             response_text = self.processor.decode(generated_ids, skip_special_tokens=True)
             
-            # Fallback cleanup for the " infinite loop" bug
             if "![ ]" in response_text or "(![]" in response_text:
                 return {"is_circuit": False, "reasoning": "Model Collapse Error"}
 
@@ -132,7 +130,23 @@ class VisionAgent:
             json_match = re.search(r"\{.*\}", clean_text, re.DOTALL)
             
             if json_match:
-                return json.loads(json_match.group(0))
+                data = json.loads(json_match.group(0))
+                
+                # --- NEW SAFETY LOGIC ---
+                # 1. Reject if "is_circuit" is true but gates are empty
+                gates = data.get("gates", [])
+                if data.get("is_circuit", False) and not gates:
+                    data["is_circuit"] = False
+                    data["reasoning"] = "Rejected: Model claimed circuit but found 0 gates."
+                
+                # 2. Reject if gates look like long text descriptions (hallucinations)
+                # Example: "Rabi sequence for qubit 1" is NOT a gate.
+                valid_gates = [g for g in gates if len(str(g)) < 15] # Standard gates are short (H, CNOT, Rz)
+                if data.get("is_circuit", False) and len(valid_gates) == 0:
+                     data["is_circuit"] = False
+                     data["reasoning"] = "Rejected: Extracted items are descriptions, not gates."
+
+                return data
             else:
                 return {"is_circuit": False, "reasoning": "Invalid JSON", "raw": clean_text}
 
