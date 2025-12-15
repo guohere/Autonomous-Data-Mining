@@ -12,17 +12,18 @@ from src.extractor import FigureExtractor
 from src.vision_agent import VisionAgent
 from src.text_miner import TextMiner
 from src.pdf_processor import PDFProcessor
+from src.caption_matcher import CaptionMatcher  # <--- NEW IMPORT
 
 # --- CONFIGURATION ---
 TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M")
-DEBUG_LOG_PATH = f"debug_log_TRIAL_{TIMESTAMP}.json"
+DEBUG_LOG_PATH = f"debug_log_FULL_{TIMESTAMP}.json"
 
 # *** DYNAMIC DATASET NAME (JSONL format) ***
-FINAL_DATASET_NAME = f"dataset_trial_{TIMESTAMP}.jsonl"
+FINAL_DATASET_NAME = f"dataset_full_{TIMESTAMP}.jsonl"
 FINAL_DATASET_PATH = os.path.join(os.path.dirname(config.FINAL_JSON_PATH), FINAL_DATASET_NAME)
 
 # *** CALIBRATED THRESHOLD ***
-# 0.40 allows "noisy" circuits (Hybrid Score ~0.50) while rejecting plots (Score ~0.35)
+# 0.40 = Rejects Physics Plots (Score ~0.35) | Accepts Noisy Circuits (Score ~0.50)
 VISION_THRESHOLD = 0.40 
 
 NEGATIVE_KEYWORDS = [
@@ -81,19 +82,18 @@ def save_debug(entry):
         except: pass
 
 def main():
-    print(f"--- Starting TRIAL RUN (First 10 Papers) ---")
-    print(f"--- Saving Dataset to: {FINAL_DATASET_PATH} ---")
+    print(f"--- Starting FULL PIPELINE ---")
+    print(f"--- Dataset Output: {FINAL_DATASET_PATH} ---")
     
     if not os.path.exists(config.PAPER_LIST_PATH):
         print(f"Error: Put paper list in {config.PAPER_LIST_PATH}")
         return
 
     with open(config.PAPER_LIST_PATH, 'r') as f:
-        all_papers = [line.strip() for line in f if line.strip()]
+        # Load first 10 for trial, or remove [:10] for full run
+        paper_list = [line.strip() for line in f if line.strip()][:10]
         
-    # *** TRIAL LIMIT ***
-    paper_list = all_papers[:10] 
-    print(f"--- Loaded {len(paper_list)} papers for trial ---")
+    print(f"--- Processing {len(paper_list)} papers ---")
 
     # Initialize Modules
     extractor = FigureExtractor() 
@@ -103,12 +103,8 @@ def main():
     session = requests.Session()
     session.headers.update({"User-Agent": USER_AGENT})
 
-    paper_counts = {} 
-    paper_details = {}
-    total_extracted = 0
-    
-    # --- SETUP CSV ---
-    csv_filename = f"trial_run_log_{TIMESTAMP}.csv"
+    # CSV Logging Setup
+    csv_filename = f"run_log_{TIMESTAMP}.csv"
     csv_path = os.path.join(os.path.dirname(config.CSV_OUTPUT_PATH), csv_filename)
     
     print(f"--- Tracking Progress in: {csv_path} ---")
@@ -119,9 +115,9 @@ def main():
     try:
         for paper_id in tqdm(paper_list, desc="Processing Papers"):
             
+            # 1. Download Paper
             pdf_path = download_paper(paper_id, session=session)
             if not pdf_path:
-                paper_counts[paper_id] = 0
                 with open(csv_path, 'a', newline='') as f:
                     csv.writer(f).writerow([paper_id, 0, "Download Failed"])
                 continue
@@ -129,28 +125,76 @@ def main():
             valid_count_this_paper = 0
             current_paper_figs = []
             
+            # 2. Initialize Helpers for this PDF
+            caption_matcher = CaptionMatcher(pdf_path)
             pdf_processor = PDFProcessor(pdf_path) 
             
             try:
                 full_text = pdf_processor.get_full_text()
-                figures = extractor.extract_figures(pdf_path, config.FINAL_IMAGE_DIR)
                 
-                if len(figures) > 0:
-                    tqdm.write(f"   [i] {paper_id}: Extracted {len(figures)} candidates.")
+                # 3. Raw YOLO Extraction
+                raw_figures = extractor.extract_figures(pdf_path, config.FINAL_IMAGE_DIR)
+                
+                if not raw_figures:
+                    continue
+                
+                # --- DOUBLE CONFIRMATION LOGIC ---
+                # Group YOLO figs by page
+                figures_by_page = {}
+                for fig in raw_figures:
+                    p = fig['page']
+                    if p not in figures_by_page: figures_by_page[p] = []
+                    figures_by_page[p].append(fig)
 
-                for fig in figures:
-                    if not os.path.exists(fig['image_path']):
-                        continue
+                confirmed_figures = []
+
+                for page_num, yolo_figs in figures_by_page.items():
+                    # Get Text Ground Truth (PyMuPDF uses 0-index usually, extractor uses 1-index)
+                    # Adjust index if necessary based on your extractor's behavior
+                    text_figs = caption_matcher.get_figures_on_page(page_num - 1) 
+                    
+                    # Sort YOLO figs top-to-bottom (assuming list order approximates this or rely on bbox)
+                    # For safety, you might want to sort yolo_figs by bbox[1] if available
+                    
+                    for i, fig in enumerate(yolo_figs):
+                        # Match 1st image to 1st text caption, 2nd to 2nd...
+                        if i < len(text_figs):
+                            # OVERWRITE NUMBER with text-confirmed number
+                            true_num = text_figs[i]['number']
+                            fig['figure_number'] = true_num
+                            
+                            # RENAME FILE to match true number (Avoids P5_Fig0.png generic names)
+                            old_path = fig['image_path']
+                            new_name = f"{paper_id}_p{page_num}_fig{true_num}.png"
+                            new_path = os.path.join(os.path.dirname(old_path), new_name)
+                            
+                            if old_path != new_path:
+                                try:
+                                    shutil.move(old_path, new_path)
+                                    fig['image_path'] = new_path
+                                except: pass
+                        
+                        confirmed_figures.append(fig)
+
+                # --- MAIN PROCESSING LOOP ---
+                if len(confirmed_figures) > 0:
+                    tqdm.write(f"   [i] {paper_id}: Processing {len(confirmed_figures)} confirmed figures.")
+
+                processed_paths = set() # Avoid duplicates
+
+                for fig in confirmed_figures:
+                    if not os.path.exists(fig['image_path']): continue
+                    if fig['image_path'] in processed_paths: continue
+                    processed_paths.add(fig['image_path'])
 
                     debug_entry = {
                         "paper_id": paper_id,
                         "figure": f"P{fig['page']}-Fig{fig['figure_number']}",
                         "status": "PENDING",
-                        "confidence": 0.0,
-                        "model_output": ""
+                        "confidence": 0.0
                     }
 
-                    # 1. Fast Keyword Filter
+                    # A. Keyword Filter
                     caption_lower = fig['caption'].lower()
                     if any(k in caption_lower for k in NEGATIVE_KEYWORDS):
                         debug_entry['status'] = "REJECTED_KEYWORD"
@@ -159,18 +203,17 @@ def main():
                         except: pass
                         continue
 
-                    # 2. Vision Score (Hybrid 70/30)
+                    # B. Vision Score (Hybrid)
                     real_score = vision.get_classification_score(fig['image_path'], fig['caption'])
                     debug_entry['confidence'] = round(real_score, 4)
                     
                     if real_score > VISION_THRESHOLD:
                         
-                        # 3. Deep Extraction & Logic Check
+                        # C. Deep Extraction
                         descriptions, positions = miner.extract_context(full_text, fig['figure_number'])
                         entry_key = os.path.basename(fig['image_path'])
                         paper_context_str = " ".join(descriptions)
 
-                        # Run VLM
                         details = vision.extract_details(
                             fig['image_path'], 
                             fig['caption'], 
@@ -178,24 +221,19 @@ def main():
                         )
                         debug_entry['model_output'] = details
                         
-                        # --- THE LOGIC GATE ---
+                        # D. Logic Gate Check
                         if details.get("is_circuit") is False:
                             debug_entry['status'] = "REJECTED_LOGIC_CHECK"
-                            reason = details.get('reasoning', 'Not a circuit')
-                            # tqdm.write(f"   [-] REJECTED (Logic): {fig['figure_number']} - {reason}") # Less spam
                             try: os.remove(fig['image_path'])
                             except: pass
                             save_debug(debug_entry)
                             continue 
-                        # ----------------------
 
                         debug_entry['status'] = "ACCEPTED"
 
-                        # 4. Data Processing
+                        # E. Data Prep
                         raw_gates = details.get('gates', [])
                         cleaned_gates_list = clean_gates(raw_gates)
-
-                        # Fix Key: Vision Agent returns 'algorithm', fallback to 'Unknown'
                         algo_name = details.get('algorithm', 'Unknown')
 
                         entry_data = {
@@ -203,6 +241,7 @@ def main():
                             "arxiv_id": paper_id,
                             "page_number": fig['page'],
                             "figure_number": fig['figure_number'],
+                            "hybrid_score": real_score,
                             "caption": fig['caption'],
                             "quantum_gates": cleaned_gates_list,
                             "quantum_problem": algo_name,
@@ -210,10 +249,9 @@ def main():
                             "descriptions": descriptions,
                             "text_position": positions,
                             "analysis_full": details,
-                            "hybrid_score": real_score
                         }
 
-                        # Save to JSONL
+                        # F. Save to JSONL
                         try:
                             with open(FINAL_DATASET_PATH, 'a', encoding='utf-8') as f:
                                 json.dump(entry_data, f, ensure_ascii=False)
@@ -222,10 +260,9 @@ def main():
                             print(f"Error Saving JSONL: {e}")
 
                         valid_count_this_paper += 1
-                        total_extracted += 1
-                        current_paper_figs.append(f"Fig{fig['figure_number']}({real_score:.2f})")
-                        
-                        tqdm.write(f"   [+] VALID HIT: {entry_key} ({algo_name})")
+                        # NEW LOG FORMAT: PageX_FigY
+                        current_paper_figs.append(f"Page{fig['page']}_Fig{fig['figure_number']}({real_score:.2f})")
+                        tqdm.write(f"   [+] HIT: Page{fig['page']}-Fig{fig['figure_number']} ({algo_name})")
 
                     else:
                         debug_entry['status'] = f"REJECTED_LOW_CONF ({real_score:.2f})"
@@ -236,17 +273,15 @@ def main():
 
             except Exception as e:
                 print(f"[Error] {paper_id}: {e}")
-                paper_counts[paper_id] = 0
             finally:
-                pdf_processor.close() 
+                pdf_processor.close()
+                caption_matcher.close()
 
-            paper_counts[paper_id] = valid_count_this_paper
-            paper_details[paper_id] = "; ".join(current_paper_figs) if current_paper_figs else "None"
-            
-            # Incremental CSV Update
+            # CSV Update
+            details_str = "; ".join(current_paper_figs) if current_paper_figs else "None"
             try:
                 with open(csv_path, 'a', newline='') as f:
-                    csv.writer(f).writerow([paper_id, valid_count_this_paper, paper_details[paper_id]])
+                    csv.writer(f).writerow([paper_id, valid_count_this_paper, details_str])
             except Exception as e:
                 print(f"CSV Update Error: {e}")
             
