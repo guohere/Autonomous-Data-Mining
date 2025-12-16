@@ -20,7 +20,7 @@ TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M")
 
 # Logs
 DEBUG_LOG_PATH = f"debug_log_{TIMESTAMP}.json"
-FINAL_DATASET_NAME = f"dataset_{TIMESTAMP}.jsonl"
+FINAL_DATASET_NAME = f"dataset_{EXAM_ID}_{TIMESTAMP}.jsonl"
 FINAL_DATASET_PATH = os.path.join(os.path.dirname(config.FINAL_JSON_PATH), FINAL_DATASET_NAME)
 
 VISION_THRESHOLD = 0.5 
@@ -77,7 +77,7 @@ def main():
         return
 
     with open(config.PAPER_LIST_PATH, 'r') as f:
-        paper_list = [line.strip() for line in f if line.strip()][:10]
+        paper_list = [line.strip() for line in f if line.strip()]
         
     print(f"--- Processing {len(paper_list)} papers ---")
 
