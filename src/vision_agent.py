@@ -3,7 +3,7 @@ import torch.nn.functional as F
 from transformers import Qwen2VLForConditionalGeneration, AutoProcessor, BitsAndBytesConfig
 from PIL import Image
 import json
-import gc 
+import gc
 import re
 import config
 import ast
@@ -12,6 +12,7 @@ class VisionAgent:
     def __init__(self):
         print(f"[Vision] Loading {config.VISION_MODEL_PATH} (Low-VRAM Mode)...")
         try:
+            # Load in 4-bit to fit on DC 1.07 GPUs (approx 12-16GB VRAM usage)
             quantization_config = BitsAndBytesConfig(
                 load_in_4bit=True,
                 bnb_4bit_use_double_quant=True,
@@ -25,17 +26,14 @@ class VisionAgent:
                 low_cpu_mem_usage=True
             )
             self.processor = AutoProcessor.from_pretrained(
-                config.VISION_MODEL_PATH, 
-                min_pixels=256*28*28, 
-                max_pixels=512*28*28 
+                config.VISION_MODEL_PATH,
+                min_pixels=256*28*28,
+                max_pixels=1024*28*28 # Increased slightly for better gate recognition
             )
 
-            self.pos_token_ids = self._get_token_ids(["Yes", "yes", "Circuit", "circuit", "Diagram", "True"])
-            self.neg_token_ids = self._get_token_ids(["No", "no", "Plot", "plot", "Graph", "graph", "False", "Chart"])
-            
-            self.strong_circuit_keywords = [
-                "quantum circuit", "gate sequence", "logic circuit", "compiled circuit", "ansatz"
-            ]
+            # Pre-compute token IDs for Yes/No probability check
+            self.pos_token_ids = self._get_token_ids(["Yes", "yes", "True", "true"])
+            self.neg_token_ids = self._get_token_ids(["No", "no", "False", "false"])
 
         except Exception as e:
             print(f"[Vision Critical Error] {e}")
@@ -45,123 +43,184 @@ class VisionAgent:
         tokenizer = self.processor.tokenizer
         ids = []
         for word in word_list:
+            # Encode word with and without leading space to catch all token variations
             for c in [word, " " + word]:
                 tokens = tokenizer.encode(c, add_special_tokens=False)
-                if len(tokens) == 1: ids.append(tokens[0])
+                if len(tokens) == 1: 
+                    ids.append(tokens[0])
         return list(set(ids))
 
     def _clear_memory(self):
+        """Force garbage collection to prevent VRAM fragmentation."""
         gc.collect()
         torch.cuda.empty_cache()
 
     def _repair_json(self, json_str):
+        """
+        Aggressively cleans VLM output to ensure valid JSON.
+        """
+        # Remove Markdown fences
         json_str = json_str.replace("```json", "").replace("```", "").strip()
-        match = re.search(r"(\{.*\})", json_str, re.DOTALL)
-        if match: json_str = match.group(1)
+        
+        # specific fix: Qwen sometimes outputs Python bools
         json_str = json_str.replace(": True", ": true").replace(": False", ": false")
+        
+        # Attempt to find the first outer bracket if there is extra chat text
+        match = re.search(r"(\{.*\})", json_str, re.DOTALL)
+        if match: 
+            json_str = match.group(1)
+            
+        # Regex to fix trailing commas before closing braces (common LLM error)
         json_str = re.sub(r",\s*([\]}])", r"\1", json_str)
-        json_str = re.sub(r"([{,])\s*([a-zA-Z_][a-zA-Z0-9_]*)\s*:", r'\1"\2":', json_str)
+        
         return json_str
 
     def get_classification_score(self, image_path, caption):
         """
-        Pure Vision Score + Text Bonus. 
-        Text NEVER lowers the score.
+        Determines if an image is a Quantum Circuit using strictly VISUAL definitions.
+        Returns a float score (0.0 to 1.0).
         """
         self._clear_memory()
         
         try:
             image = Image.open(image_path).convert("RGB")
-            prompt = f"""Context: {caption[:200]}.
-            Quantum circuit diagram:
-              “A schematic showing qubits as parallel horizontal wires with time flowing left to right. 
-              Boxes or symbols labeled with gate names (H, X, Z, CNOT, Rx, etc.) sit on the wires. 
-              Multi‑qubit gates use control dots connected by vertical lines to target symbols, 
-              and measurements use meter or ‘M’ symbols on the right.”​
+            
+            # --- IMPROVED PROMPT: VISUAL GATEKEEPER ---
+            # This prompt forces the model to reject plots, graphs, and flowcharts.
+            prompt = f"""
+            Context: {caption[:200]}
+            
+            Task: Verify if this image is strictly a QUANTUM CIRCUIT DIAGRAM.
+            
+            Visual Definition:
+            1. MUST show horizontal lines (wires) representing qubits.
+            2. MUST show time flowing left-to-right.
+            3. MUST show discrete gate symbols (H, X, CNOT dots) placed ON the wires.
+            
+            Negative Constraints (Answer No if):
+            - It is a data plot (X/Y axes with numbers).
+            - It is a standard flowchart (boxes connected by arrows in loops).
+            - It is a 3D hardware photo.
+            - It is a Bloch sphere representation.
 
-            Is this strictly a Quantum Circuit diagram? Answer Yes or No.
+            Is this a Quantum Circuit diagram? Answer Yes or No.
             """
             
-            messages = [{"role": "user", "content": [{"type": "image", "image": image}, {"type": "text", "text": prompt}]}]
+            messages = [
+                {
+                    "role": "user", 
+                    "content": [
+                        {"type": "image", "image": image}, 
+                        {"type": "text", "text": prompt}
+                    ]
+                }
+            ]
+            
             text_input = self.processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
             inputs = self.processor(text=[text_input], images=[image], padding=True, return_tensors="pt").to(self.model.device)
             
             with torch.no_grad():
                 outputs = self.model(**inputs)
+                
+                # Get logits for the very last token generated
                 next_token_logits = outputs.logits[0, -1, :]
                 probs = F.softmax(next_token_logits, dim=0)
                 
-                pos = probs[self.pos_token_ids].sum().item()
-                neg = probs[self.neg_token_ids].sum().item()
+                # Sum probabilities of all "Yes" variations vs "No" variations
+                pos_score = probs[self.pos_token_ids].sum().item()
+                neg_score = probs[self.neg_token_ids].sum().item()
                 
-                vision_score = pos / (pos + neg) if (pos + neg) > 0 else 0.0
+                # Normalization
+                total = pos_score + neg_score
+                vision_score = pos_score / total if total > 0 else 0.0
 
-            # --- NEW SCORING: Vision is King ---
-            final_score = vision_score
-            
-            # Text only provides a small bonus confidence
-            if any(k in str(caption).lower() for k in self.strong_circuit_keywords):
-                final_score += 0.15 
-
-            return max(0.0, min(1.0, final_score))
+            # STRICT RETURN: No text keyword bonuses. Vision is King.
+            return max(0.0, min(1.0, vision_score))
 
         except Exception as e:
+            print(f"[Classification Error] {e}")
             return 0.0
 
     def extract_details(self, image_path, caption, paper_context):
+        """
+        HYBRID RAG EXTRACTION:
+        Uses the VLM to look at the image + read the paper context simultaneously.
+        Extracts Algorithm Name, Problem Description, and Gates.
+        """
         self._clear_memory()
         try:
             image = Image.open(image_path).convert("RGB")
-            prompt = f"""
-            Analyze this image. Context: "{caption[:300]}" Excerpt: "{paper_context[:500]}"
-            If this is a QUANTUM CIRCUIT, extract details.
-
-            Quantum gates: 
-            “Individual operations on qubits drawn as labeled boxes or symbols on the wires; 
-            single‑qubit gates (H, X, Z, rotations) act on one wire, 
-            and controlled gates (CNOT, CZ, Toffoli) show control dots connected to a target symbol on another wire.
             
-
-            1. Algorithm.
-            2. Gates: List them explicitly. Keep function gates like "add(q2, 1)". IF NO GATES, return [].
+            # --- IMPROVED PROMPT: CONTEXT STUFFING ---
+            prompt = f"""
+            You are an expert Quantum Computing Researcher.
+            
+            Input Data:
+            1. IMAGE: A quantum circuit diagram.
+            2. CAPTION: "{caption[:300]}"
+            3. PAPER EXCERPT: "{paper_context[:1000]}"
+            
+            Task: Extract technical details into a JSON object.
+            
+            Fields Required:
+            - "algorithm": The specific name of the algorithm (e.g., "Grover", "VQE", "QFT", "Teleportation"). If unknown, infer from the gate structure.
+            - "problem_description": A 1-sentence summary of what this specific circuit solves, based on the text provided.
+            - "gates": A list of ALL gate labels visible in the image (e.g., ["H", "CNOT", "Rx", "Measure"]). 
+            - "qubit_count": Estimate the number of horizontal wires.
+            
             Output strictly valid JSON:
-            {{ "is_circuit": true, "reasoning": "...", "algorithm": "...", "qubit_count": 0, "gates": ["..."] }}
+            {{
+                "is_circuit": true,
+                "algorithm": "...",
+                "problem_description": "...",
+                "qubit_count": 0,
+                "gates": ["..."]
+            }}
             """
-            messages = [{"role": "user", "content": [{"type": "image", "image": image}, {"type": "text", "text": prompt}]}]
+            
+            messages = [
+                {
+                    "role": "user", 
+                    "content": [
+                        {"type": "image", "image": image}, 
+                        {"type": "text", "text": prompt}
+                    ]
+                }
+            ]
+            
             text_input = self.processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
             inputs = self.processor(text=[text_input], images=[image], padding=True, return_tensors="pt").to(self.model.device)
             
+            # Generate the JSON response
             with torch.no_grad():
-                outputs = self.model.generate(**inputs, max_new_tokens=256, do_sample=False)
+                outputs = self.model.generate(**inputs, max_new_tokens=512, do_sample=False)
             
             generated_ids = outputs[0][len(inputs.input_ids[0]):]
             response_text = self.processor.decode(generated_ids, skip_special_tokens=True)
             
+            # Parse JSON
             clean_str = self._repair_json(response_text)
-            try: data = json.loads(clean_str)
-            except:
-                try: data = ast.literal_eval(clean_str)
-                except: return {"is_circuit": False, "reasoning": "Unrecoverable JSON", "raw": response_text}
+            
+            try:
+                data = json.loads(clean_str)
+            except json.JSONDecodeError:
+                # Fallback: try python literal eval if JSON fails
+                try: 
+                    data = ast.literal_eval(clean_str)
+                except: 
+                    return {
+                        "is_circuit": False, 
+                        "reasoning": "JSON Parsing Failed", 
+                        "raw_output": response_text
+                    }
 
-            if not isinstance(data, dict): return {"is_circuit": False, "reasoning": "Output not a Dict", "raw": response_text}
+            if not isinstance(data, dict):
+                return {"is_circuit": False, "reasoning": "Output not a Dict"}
 
-            # --- CRITICAL FIX: DO NOT REJECT IF GATES ARE MISSING ---
-            # We trust the score. If the score was high enough to get here, it's a circuit.
-            if data.get("is_circuit", False):
-                gates = data.get("gates", [])
-                
-                # Filter bad gates, but DO NOT set is_circuit=False if result is empty
-                valid_gates = []
-                for g in gates:
-                    g_str = str(g)
-                    if len(g_str) < 15 or any(c in g_str for c in "()_"):
-                        valid_gates.append(g)
-                
-                data["gates"] = valid_gates
-                
-                # Just add a warning note, don't reject
-                if not valid_gates:
-                    data["extraction_warning"] = "No standard gates extracted, but classified as circuit."
+            # Cleanup Gates
+            if "gates" in data and isinstance(data["gates"], list):
+                # Simple filter to remove hallucinations or overly long text in gate lists
+                data["gates"] = [str(g) for g in data["gates"] if len(str(g)) < 20]
 
             return data
 

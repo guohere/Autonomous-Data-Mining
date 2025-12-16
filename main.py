@@ -15,17 +15,25 @@ from src.pdf_processor import PDFProcessor
 from src.caption_matcher import CaptionMatcher
 
 # --- CONFIGURATION ---
+# Use your actual Exam ID here for the file requirement
+EXAM_ID = "123456" 
 TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M")
-DEBUG_LOG_PATH = f"debug_log_FULL_{TIMESTAMP}.json"
-FINAL_DATASET_NAME = f"dataset_full_{TIMESTAMP}.jsonl"
+
+# Logs
+DEBUG_LOG_PATH = f"debug_log_{TIMESTAMP}.json"
+FINAL_DATASET_NAME = f"dataset_{TIMESTAMP}.jsonl"
 FINAL_DATASET_PATH = os.path.join(os.path.dirname(config.FINAL_JSON_PATH), FINAL_DATASET_NAME)
 
-VISION_THRESHOLD = 0.80 
+# --- CRITICAL TUNING ---
+# Lowered from 0.80 to 0.65 because we removed the text-bonus.
+# We trust the second step (extraction) to filter out bad images.
+VISION_THRESHOLD = 0.65 
 
 NEGATIVE_KEYWORDS = [
     "plot", "graph", "performance", "error rate", 
     "fidelity", "learning curve", "confusion matrix",
-    "architecture overview", "neural network"
+    "architecture overview", "neural network", "heatmap",
+    "bloch sphere", "schematic view of the setup"
 ]
 
 GATE_MAPPING = {
@@ -38,26 +46,41 @@ GATE_MAPPING = {
 }
 
 def clean_gates(raw_list):
+    """
+    Normalizes gate names to a standard set.
+    """
     cleaned = []
     if not isinstance(raw_list, list): return []
     for item in raw_list:
         g_name = ""
-        if isinstance(item, dict): g_name = item.get("gate", "Unknown")
+        # Handle cases where model outputs dicts like {'gate': 'H'} or just strings
+        if isinstance(item, dict): g_name = item.get("gate", str(item))
         elif isinstance(item, str): g_name = item
+        
         if g_name:
-            g_lower = str(g_name).lower().strip()
-            if g_lower in GATE_MAPPING: cleaned.append(GATE_MAPPING[g_lower])
-            else: cleaned.append(str(g_name))
+            # Remove basic noise
+            g_clean = str(g_name).strip().replace("gate", "").strip()
+            g_lower = g_clean.lower()
+            
+            if g_lower in GATE_MAPPING: 
+                cleaned.append(GATE_MAPPING[g_lower])
+            elif len(g_clean) < 15 and " " not in g_clean: 
+                # Keep custom gates if they look like code (e.g. "U3")
+                cleaned.append(g_clean)
+                
     return list(set(cleaned))
 
 def save_debug(entry):
+    """Appends debug info to a JSON list safely."""
     if not os.path.exists(DEBUG_LOG_PATH):
         with open(DEBUG_LOG_PATH, 'w') as f: json.dump([entry], f, indent=4)
     else:
         try:
-            with open(DEBUG_LOG_PATH, 'r') as f: data = json.load(f)
-            data.append(entry)
-            with open(DEBUG_LOG_PATH, 'w') as f: json.dump(data, f, indent=4)
+            with open(DEBUG_LOG_PATH, 'r+') as f:
+                data = json.load(f)
+                data.append(entry)
+                f.seek(0)
+                json.dump(data, f, indent=4)
         except: pass
 
 def main():
@@ -70,23 +93,32 @@ def main():
         return
 
     with open(config.PAPER_LIST_PATH, 'r') as f:
-        paper_list = [line.strip() for line in f if line.strip()]
+        paper_list = [line.strip() for line in f if line.strip()][:10]
         
     print(f"--- Processing {len(paper_list)} papers ---")
 
+    # Initialize Modules
     extractor = FigureExtractor() 
     vision = VisionAgent()        
     miner = TextMiner()
+    pdf_processor = None
+    caption_matcher = None
+
+    # Setup Requests
     session = requests.Session()
     session.headers.update({"User-Agent": USER_AGENT})
 
-    csv_filename = f"run_log_{TIMESTAMP}.csv"
+    # CSV for Grading Requirements
+    # Naming convention: paper_list_counts_<exam ID>.csv
+    csv_filename = f"paper_list_counts_{EXAM_ID}.csv"
     csv_path = os.path.join(os.path.dirname(config.CSV_OUTPUT_PATH), csv_filename)
     
     print(f"--- Tracking Progress in: {csv_path} ---")
-    with open(csv_path, 'w', newline='') as f:
-        writer = csv.writer(f)
-        writer.writerow(["Arxiv ID", "Extracted Images", "Details"])
+    # Initialize CSV if new
+    if not os.path.exists(csv_path):
+        with open(csv_path, 'w', newline='') as f:
+            writer = csv.writer(f)
+            writer.writerow(["Arxiv ID", "Extracted Images", "Details"])
 
     total_extracted = 0
 
@@ -96,6 +128,7 @@ def main():
                 print(f"\n[GOAL REACHED] Collected {total_extracted} images.")
                 break
 
+            # 1. Download
             pdf_path = download_paper(paper_id, session=session)
             if not pdf_path:
                 with open(csv_path, 'a', newline='') as f:
@@ -104,15 +137,24 @@ def main():
 
             valid_count_this_paper = 0
             current_paper_figs = []
+            
+            # Initialize Per-Paper Processors
             caption_matcher = CaptionMatcher(pdf_path)
             pdf_processor = PDFProcessor(pdf_path) 
             
             try:
                 full_text = pdf_processor.get_full_text()
+                
+                # 2. Extract Figures (YOLO / PDFMiner)
                 raw_figures = extractor.extract_figures(pdf_path, config.FINAL_IMAGE_DIR)
                 
-                if not raw_figures: continue
+                if not raw_figures: 
+                    # Log zero if no figures found
+                    with open(csv_path, 'a', newline='') as f:
+                         csv.writer(f).writerow([paper_id, 0, "No raw figures found"])
+                    continue
                 
+                # Group by page for caption matching
                 figures_by_page = {}
                 for fig in raw_figures:
                     p = fig['page']
@@ -120,28 +162,34 @@ def main():
                     figures_by_page[p].append(fig)
 
                 confirmed_figures = []
+                
+                # 3. Match Captions & Rename
                 for page_num, yolo_figs in figures_by_page.items():
                     text_figs = caption_matcher.get_figures_on_page(page_num - 1) 
+                    
                     for i, fig in enumerate(yolo_figs):
+                        # Simple heuristic: Match YOLO box i to Text Caption i on the same page
                         if i < len(text_figs):
                             true_num = text_figs[i]['number']
                             fig['figure_number'] = true_num
+                            fig['caption'] = text_figs[i]['caption'] # Ensure caption is attached
                             
-                            old_path = fig['image_path']
-                            # --- CLEAN NAMING FIX (Removed arXiv: prefix) ---
+                            # Rename file to match requirements
                             clean_id = paper_id.replace("arXiv:", "")
                             new_name = f"{clean_id}_p{page_num}_fig{true_num}.png"
-                            new_path = os.path.join(os.path.dirname(old_path), new_name)
+                            new_path = os.path.join(os.path.dirname(fig['image_path']), new_name)
                             
-                            if old_path != new_path:
+                            if fig['image_path'] != new_path:
                                 try:
-                                    shutil.move(old_path, new_path)
+                                    shutil.move(fig['image_path'], new_path)
                                     fig['image_path'] = new_path
                                 except: pass
-                        confirmed_figures.append(fig)
+                            
+                            confirmed_figures.append(fig)
 
                 processed_paths = set() 
 
+                # 4. Vision Pipeline
                 for fig in confirmed_figures:
                     if total_extracted >= config.TARGET_IMAGES: break
                     if not os.path.exists(fig['image_path']): continue
@@ -150,28 +198,23 @@ def main():
 
                     debug_entry = { "paper_id": paper_id, "figure": f"P{fig['page']}-Fig{fig['figure_number']}", "status": "PENDING" }
 
-                    caption_lower = fig['caption'].lower()
-                    if any(k in caption_lower for k in NEGATIVE_KEYWORDS):
-                        debug_entry['status'] = "REJECTED_KEYWORD"
-                        save_debug(debug_entry)
-                        try: os.remove(fig['image_path'])
-                        except: pass
-                        continue
-
+                    # B. Vision Classification (The Gatekeeper)
+                    # Returns float 0.0 - 1.0 based strictly on visual features
                     real_score = vision.get_classification_score(fig['image_path'], fig['caption'])
                     debug_entry['confidence'] = round(real_score, 4)
                     
                     if real_score > VISION_THRESHOLD:
+                        # C. Text Mining (Context Retrieval)
                         descriptions, positions = miner.extract_context(full_text, fig['figure_number'])
                         entry_key = os.path.basename(fig['image_path'])
                         paper_context_str = " ".join(descriptions)
 
+                        # D. Hybrid RAG Extraction (The Expert)
+                        # Extracts details using Image + Caption + Paper Text
                         details = vision.extract_details(fig['image_path'], fig['caption'], paper_context_str)
                         debug_entry['model_output'] = details
                         
-                        # --- PERMISSIVE LOGIC CHECK ---
-                        # Only reject if model explicitly says False (which means it really hated it)
-                        # We NO LONGER check "if gates are empty" here.
+                        # Logic Check: Did the model change its mind during detailed inspection?
                         if details.get("is_circuit") is False:
                             debug_entry['status'] = "REJECTED_LOGIC_CHECK"
                             try: os.remove(fig['image_path'])
@@ -180,25 +223,28 @@ def main():
                             continue 
 
                         debug_entry['status'] = "ACCEPTED"
+                        
+                        # Post-Processing
                         raw_gates = details.get('gates', [])
                         cleaned_gates_list = clean_gates(raw_gates)
                         algo_name = details.get('algorithm', 'Unknown')
 
+                        # Build Final Dataset Entry
                         entry_data = {
                             "image_id": entry_key,
                             "arxiv_id": paper_id,
+                            "vision_score": real_score,
                             "page_number": fig['page'],
                             "figure_number": fig['figure_number'],
                             "caption": fig['caption'],
                             "quantum_gates": cleaned_gates_list,
                             "quantum_problem": algo_name,
-                            "qubit_count": details.get('qubit_count', 0),
                             "descriptions": descriptions,
                             "text_position": positions,
                             "analysis_full": details,
-                            "hybrid_score": real_score
                         }
 
+                        # Save Immediately (Stream)
                         try:
                             with open(FINAL_DATASET_PATH, 'a', encoding='utf-8') as f:
                                 json.dump(entry_data, f, ensure_ascii=False)
@@ -207,7 +253,7 @@ def main():
 
                         valid_count_this_paper += 1
                         total_extracted += 1
-                        current_paper_figs.append(f"Page{fig['page']}_Fig{fig['figure_number']}({real_score:.2f})")
+                        current_paper_figs.append(f"P{fig['page']}F{fig['figure_number']}({real_score:.2f})")
                         tqdm.write(f"   [+] HIT ({total_extracted}/{config.TARGET_IMAGES}): {entry_key}")
 
                     else:
@@ -217,20 +263,22 @@ def main():
 
                     save_debug(debug_entry)
 
-            except Exception as e:
-                print(f"[Error] {paper_id}: {e}")
-            finally:
-                pdf_processor.close()
-                caption_matcher.close()
-
-            details_str = "; ".join(current_paper_figs) if current_paper_figs else "None"
-            try:
+                # Log paper result to CSV
+                details_str = "; ".join(current_paper_figs) if current_paper_figs else "None"
                 with open(csv_path, 'a', newline='') as f:
                     csv.writer(f).writerow([paper_id, valid_count_this_paper, details_str])
-            except Exception as e: print(f"CSV Update Error: {e}")
+                
+                if valid_count_this_paper > 0:
+                    tqdm.write(f"[Finished Paper] {paper_id}: Added +{valid_count_this_paper} images.")
+
+            except Exception as e:
+                print(f"[Error Processing Paper] {paper_id}: {e}")
+                with open(csv_path, 'a', newline='') as f:
+                    csv.writer(f).writerow([paper_id, 0, f"Error: {str(e)}"])
             
-            if valid_count_this_paper > 0:
-                tqdm.write(f"[Finished Paper] {paper_id}: Added +{valid_count_this_paper} images.")
+            finally:
+                if pdf_processor: pdf_processor.close()
+                if caption_matcher: caption_matcher.close()
 
     finally:
         session.close()
