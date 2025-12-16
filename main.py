@@ -12,11 +12,10 @@ from src.extractor import FigureExtractor
 from src.vision_agent import VisionAgent
 from src.text_miner import TextMiner
 from src.pdf_processor import PDFProcessor
-from src.caption_matcher import CaptionMatcher
+# Removed: from src.caption_matcher import CaptionMatcher (No longer needed)
 
 # --- CONFIGURATION ---
-# Use your actual Exam ID here for the file requirement
-EXAM_ID = "123456" 
+EXAM_ID = config.EXAM_ID
 TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M")
 
 # Logs
@@ -24,17 +23,7 @@ DEBUG_LOG_PATH = f"debug_log_{TIMESTAMP}.json"
 FINAL_DATASET_NAME = f"dataset_{TIMESTAMP}.jsonl"
 FINAL_DATASET_PATH = os.path.join(os.path.dirname(config.FINAL_JSON_PATH), FINAL_DATASET_NAME)
 
-# --- CRITICAL TUNING ---
-# Lowered from 0.80 to 0.65 because we removed the text-bonus.
-# We trust the second step (extraction) to filter out bad images.
-VISION_THRESHOLD = 0.65 
-
-NEGATIVE_KEYWORDS = [
-    "plot", "graph", "performance", "error rate", 
-    "fidelity", "learning curve", "confusion matrix",
-    "architecture overview", "neural network", "heatmap",
-    "bloch sphere", "schematic view of the setup"
-]
+VISION_THRESHOLD = 0.5 
 
 GATE_MAPPING = {
     "hadamard": "H", "h-gate": "H", "h": "H", "cnot": "CNOT", "cx": "CNOT", 
@@ -46,26 +35,21 @@ GATE_MAPPING = {
 }
 
 def clean_gates(raw_list):
-    """
-    Normalizes gate names to a standard set.
-    """
+    """Normalizes gate names to a standard set."""
     cleaned = []
     if not isinstance(raw_list, list): return []
     for item in raw_list:
         g_name = ""
-        # Handle cases where model outputs dicts like {'gate': 'H'} or just strings
         if isinstance(item, dict): g_name = item.get("gate", str(item))
         elif isinstance(item, str): g_name = item
         
         if g_name:
-            # Remove basic noise
             g_clean = str(g_name).strip().replace("gate", "").strip()
             g_lower = g_clean.lower()
             
             if g_lower in GATE_MAPPING: 
                 cleaned.append(GATE_MAPPING[g_lower])
             elif len(g_clean) < 15 and " " not in g_clean: 
-                # Keep custom gates if they look like code (e.g. "U3")
                 cleaned.append(g_clean)
                 
     return list(set(cleaned))
@@ -102,19 +86,15 @@ def main():
     vision = VisionAgent()        
     miner = TextMiner()
     pdf_processor = None
-    caption_matcher = None
-
+    
     # Setup Requests
     session = requests.Session()
     session.headers.update({"User-Agent": USER_AGENT})
 
     # CSV for Grading Requirements
-    # Naming convention: paper_list_counts_<exam ID>.csv
     csv_filename = f"paper_list_counts_{EXAM_ID}.csv"
     csv_path = os.path.join(os.path.dirname(config.CSV_OUTPUT_PATH), csv_filename)
     
-    print(f"--- Tracking Progress in: {csv_path} ---")
-    # Initialize CSV if new
     if not os.path.exists(csv_path):
         with open(csv_path, 'w', newline='') as f:
             writer = csv.writer(f)
@@ -138,58 +118,24 @@ def main():
             valid_count_this_paper = 0
             current_paper_figs = []
             
-            # Initialize Per-Paper Processors
-            caption_matcher = CaptionMatcher(pdf_path)
+            # Initialize Per-Paper Processor for Full Text mining later
             pdf_processor = PDFProcessor(pdf_path) 
             
             try:
                 full_text = pdf_processor.get_full_text()
                 
-                # 2. Extract Figures (YOLO / PDFMiner)
-                raw_figures = extractor.extract_figures(pdf_path, config.FINAL_IMAGE_DIR)
+                # 2. Extract Figures (Spatial Matching is now handled INSIDE here)
+                # This returns a clean list of correctly named figures.
+                confirmed_figures = extractor.extract_figures(pdf_path, config.FINAL_IMAGE_DIR)
                 
-                if not raw_figures: 
-                    # Log zero if no figures found
+                if not confirmed_figures: 
                     with open(csv_path, 'a', newline='') as f:
                          csv.writer(f).writerow([paper_id, 0, "No raw figures found"])
                     continue
                 
-                # Group by page for caption matching
-                figures_by_page = {}
-                for fig in raw_figures:
-                    p = fig['page']
-                    if p not in figures_by_page: figures_by_page[p] = []
-                    figures_by_page[p].append(fig)
-
-                confirmed_figures = []
-                
-                # 3. Match Captions & Rename
-                for page_num, yolo_figs in figures_by_page.items():
-                    text_figs = caption_matcher.get_figures_on_page(page_num - 1) 
-                    
-                    for i, fig in enumerate(yolo_figs):
-                        # Simple heuristic: Match YOLO box i to Text Caption i on the same page
-                        if i < len(text_figs):
-                            true_num = text_figs[i]['number']
-                            fig['figure_number'] = true_num
-                            fig['caption'] = text_figs[i]['caption'] # Ensure caption is attached
-                            
-                            # Rename file to match requirements
-                            clean_id = paper_id.replace("arXiv:", "")
-                            new_name = f"{clean_id}_p{page_num}_fig{true_num}.png"
-                            new_path = os.path.join(os.path.dirname(fig['image_path']), new_name)
-                            
-                            if fig['image_path'] != new_path:
-                                try:
-                                    shutil.move(fig['image_path'], new_path)
-                                    fig['image_path'] = new_path
-                                except: pass
-                            
-                            confirmed_figures.append(fig)
-
                 processed_paths = set() 
 
-                # 4. Vision Pipeline
+                # 3. Vision Pipeline (Iterate confirmed figures directly)
                 for fig in confirmed_figures:
                     if total_extracted >= config.TARGET_IMAGES: break
                     if not os.path.exists(fig['image_path']): continue
@@ -198,8 +144,7 @@ def main():
 
                     debug_entry = { "paper_id": paper_id, "figure": f"P{fig['page']}-Fig{fig['figure_number']}", "status": "PENDING" }
 
-                    # B. Vision Classification (The Gatekeeper)
-                    # Returns float 0.0 - 1.0 based strictly on visual features
+                    # B. Vision Classification
                     real_score = vision.get_classification_score(fig['image_path'], fig['caption'])
                     debug_entry['confidence'] = round(real_score, 4)
                     
@@ -209,12 +154,10 @@ def main():
                         entry_key = os.path.basename(fig['image_path'])
                         paper_context_str = " ".join(descriptions)
 
-                        # D. Hybrid RAG Extraction (The Expert)
-                        # Extracts details using Image + Caption + Paper Text
+                        # D. Hybrid RAG Extraction
                         details = vision.extract_details(fig['image_path'], fig['caption'], paper_context_str)
                         debug_entry['model_output'] = details
                         
-                        # Logic Check: Did the model change its mind during detailed inspection?
                         if details.get("is_circuit") is False:
                             debug_entry['status'] = "REJECTED_LOGIC_CHECK"
                             try: os.remove(fig['image_path'])
@@ -278,7 +221,6 @@ def main():
             
             finally:
                 if pdf_processor: pdf_processor.close()
-                if caption_matcher: caption_matcher.close()
 
     finally:
         session.close()

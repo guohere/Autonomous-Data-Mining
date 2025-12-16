@@ -166,14 +166,12 @@ class VisionAgent:
             - "algorithm": The specific name of the algorithm (e.g., "Grover", "VQE", "QFT", "Teleportation"). If unknown, infer from the gate structure.
             - "problem_description": A 1-sentence summary of what this specific circuit solves, based on the text provided.
             - "gates": A list of ALL gate labels visible in the image (e.g., ["H", "CNOT", "Rx", "Measure"]). 
-            - "qubit_count": Estimate the number of horizontal wires.
             
             Output strictly valid JSON:
             {{
                 "is_circuit": true,
                 "algorithm": "...",
                 "problem_description": "...",
-                "qubit_count": 0,
                 "gates": ["..."]
             }}
             """
