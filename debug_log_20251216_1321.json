@@ -1,0 +1,725 @@
+[
+    {
+        "paper_id": "arXiv:2504.01914",
+        "figure": "P2-Fig1",
+        "status": "REJECTED_LOW_CONF (0.02)",
+        "confidence": 0.0223
+    },
+    {
+        "paper_id": "arXiv:2504.01914",
+        "figure": "P3-Fig2",
+        "status": "REJECTED_LOW_CONF (0.08)",
+        "confidence": 0.0803
+    },
+    {
+        "paper_id": "arXiv:2504.01914",
+        "figure": "P4-Fig3",
+        "status": "REJECTED_LOW_CONF (0.20)",
+        "confidence": 0.1969
+    },
+    {
+        "paper_id": "arXiv:2504.01914",
+        "figure": "P5-Fig4",
+        "status": "REJECTED_LOW_CONF (0.12)",
+        "confidence": 0.1209
+    },
+    {
+        "paper_id": "arXiv:2504.01914",
+        "figure": "P9-Fig5",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0009
+    },
+    {
+        "paper_id": "arXiv:2504.01914",
+        "figure": "P9-Fig6",
+        "status": "REJECTED_LOW_CONF (0.05)",
+        "confidence": 0.0511
+    },
+    {
+        "paper_id": "arXiv:2504.01914",
+        "figure": "P10-Fig7",
+        "status": "REJECTED_LOW_CONF (0.08)",
+        "confidence": 0.0759
+    },
+    {
+        "paper_id": "arXiv:2504.01914",
+        "figure": "P10-Fig8",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0045
+    },
+    {
+        "paper_id": "arXiv:2504.01914",
+        "figure": "P12-Fig1",
+        "status": "REJECTED_LOW_CONF (0.01)",
+        "confidence": 0.0066
+    },
+    {
+        "paper_id": "arXiv:2504.01914",
+        "figure": "P15-Fig2",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.004
+    },
+    {
+        "paper_id": "arXiv:2501.05616",
+        "figure": "P2-Fig1",
+        "status": "REJECTED_LOW_CONF (0.29)",
+        "confidence": 0.2911
+    },
+    {
+        "paper_id": "arXiv:2501.05616",
+        "figure": "P2-Fig2",
+        "status": "ACCEPTED",
+        "confidence": 0.9263,
+        "model_output": {
+            "is_circuit": true,
+            "algorithm": "Superposition",
+            "problem_description": "The circuit prepares a superposition state of n basis-kets, where the probability amplitudes are adjusted based on the value of a variable v.",
+            "gates": [
+                "H",
+                "CNOT"
+            ]
+        }
+    },
+    {
+        "paper_id": "arXiv:2501.05616",
+        "figure": "P5-Fig3",
+        "status": "ACCEPTED",
+        "confidence": 0.9149,
+        "model_output": {
+            "is_circuit": true,
+            "algorithm": "GHZ Circuit",
+            "problem_description": "The circuit prepares the Greenberger-Horne-Zeilinger (GHZ) state, which is an entangled state of n qubits.",
+            "gates": [
+                "H",
+                "CNOT"
+            ]
+        }
+    },
+    {
+        "paper_id": "arXiv:2501.05616",
+        "figure": "P8-Fig7",
+        "status": "REJECTED_LOW_CONF (0.04)",
+        "confidence": 0.0447
+    },
+    {
+        "paper_id": "arXiv:2501.05616",
+        "figure": "P10-Fig9",
+        "status": "ACCEPTED",
+        "confidence": 0.7025,
+        "model_output": {
+            "is_circuit": true,
+            "algorithm": "Quantum Circuit",
+            "problem_description": "Ensuring qubits inside a controlled Ry operation have the same type",
+            "gates": [
+                "Ry(0)",
+                "Ry(r)"
+            ]
+        }
+    },
+    {
+        "paper_id": "arXiv:2501.05616",
+        "figure": "P12-Fig10",
+        "status": "REJECTED_LOW_CONF (0.01)",
+        "confidence": 0.0076
+    },
+    {
+        "paper_id": "arXiv:2501.05616",
+        "figure": "P14-Fig11",
+        "status": "REJECTED_LOW_CONF (0.10)",
+        "confidence": 0.0967
+    },
+    {
+        "paper_id": "arXiv:2501.05616",
+        "figure": "P16-Fig13",
+        "status": "ACCEPTED",
+        "confidence": 0.9019,
+        "model_output": {
+            "is_circuit": true,
+            "algorithm": "Modular Exponentiation",
+            "problem_description": "The circuit prepares a superposition of pairs of a number (x) and the modular multiplication result of the number (c*x%n) for use in Shor's algorithm.",
+            "gates": [
+                "H",
+                "CNOT",
+                "Rx"
+            ]
+        }
+    },
+    {
+        "paper_id": "arXiv:2501.05616",
+        "figure": "P16-Fig14",
+        "status": "ACCEPTED",
+        "confidence": 0.8578,
+        "model_output": {
+            "is_circuit": true,
+            "algorithm": "Amplitude Amplification",
+            "problem_description": "Prepares a special superposition state for the amplitude amplification algorithm",
+            "gates": [
+                "H",
+                "Ry"
+            ]
+        }
+    },
+    {
+        "paper_id": "arXiv:2501.05616",
+        "figure": "P18-Fig15",
+        "status": "ACCEPTED",
+        "confidence": 0.8824,
+        "model_output": {
+            "is_circuit": true,
+            "algorithm": "Hamming Weight State Preparation",
+            "problem_description": "The circuit prepares a state with a specific number of 1's in a qubit register, using a repeat-until-success algorithm.",
+            "gates": [
+                "H",
+                "add(\ud835\udc5e2, 1)"
+            ]
+        }
+    },
+    {
+        "paper_id": "arXiv:2501.05616",
+        "figure": "P19-Fig16",
+        "status": "ACCEPTED",
+        "confidence": 0.8918,
+        "model_output": {
+            "is_circuit": true,
+            "algorithm": "Quantum Distinct Element State Preparation Program",
+            "problem_description": "The circuit prepares a superposition state representing all permutations of distinct elements.",
+            "gates": [
+                "H",
+                "CNOT",
+                "add"
+            ]
+        }
+    },
+    {
+        "paper_id": "arXiv:2501.05616",
+        "figure": "P28-Fig19",
+        "status": "ACCEPTED",
+        "confidence": 0.9241,
+        "model_output": {
+            "is_circuit": true,
+            "algorithm": "QFT-based adder",
+            "problem_description": "The circuit performs the addition of two natural numbers represented by n qubits.",
+            "gates": [
+                "QFT",
+                "SR",
+                "CU"
+            ]
+        }
+    },
+    {
+        "paper_id": "arXiv:2501.05616",
+        "figure": "P28-Fig20",
+        "status": "REJECTED_LOW_CONF (0.01)",
+        "confidence": 0.0128
+    },
+    {
+        "paper_id": "arXiv:2501.05616",
+        "figure": "P29-Fig21",
+        "status": "REJECTED_LOW_CONF (0.11)",
+        "confidence": 0.1097
+    },
+    {
+        "paper_id": "arXiv:2501.05616",
+        "figure": "P29-Fig22",
+        "status": "ACCEPTED",
+        "confidence": 0.6039,
+        "model_output": {
+            "is_circuit": true,
+            "algorithm": "Quantum Fourier Transform (QFT)",
+            "problem_description": "The circuit performs a quantum Fourier transform on a variable x with n-bit precision.",
+            "gates": [
+                "RZ"
+            ]
+        }
+    },
+    {
+        "paper_id": "arXiv:2501.05616",
+        "figure": "P30-Fig23",
+        "status": "REJECTED_LOW_CONF (0.22)",
+        "confidence": 0.2227
+    },
+    {
+        "paper_id": "arXiv:2501.05616",
+        "figure": "P30-Fig24",
+        "status": "REJECTED_LOW_CONF (0.19)",
+        "confidence": 0.1944
+    },
+    {
+        "paper_id": "arXiv:2501.05616",
+        "figure": "P33-Fig27",
+        "status": "ACCEPTED",
+        "confidence": 0.6548,
+        "model_output": {
+            "is_circuit": true,
+            "algorithm": "Quantum Addition/Subtraction",
+            "problem_description": "The circuit performs addition and subtraction operations on quantum states using a series of shift registers (SR) and their inverses.",
+            "gates": [
+                "SR 0",
+                "SR 1",
+                "SR (n-1)",
+                "SR-1 0",
+                "SR-1 1",
+                "SR-1 10"
+            ]
+        }
+    },
+    {
+        "paper_id": "arXiv:2509.00912",
+        "figure": "P4-Fig1",
+        "status": "REJECTED_LOW_CONF (0.01)",
+        "confidence": 0.0108
+    },
+    {
+        "paper_id": "arXiv:2509.00912",
+        "figure": "P6-Fig2",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0045
+    },
+    {
+        "paper_id": "arXiv:2509.00912",
+        "figure": "P9-Fig3",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0029
+    },
+    {
+        "paper_id": "arXiv:2509.00912",
+        "figure": "P13-Fig4",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0009
+    },
+    {
+        "paper_id": "arXiv:2401.15614",
+        "figure": "P2-Fig1",
+        "status": "REJECTED_LOW_CONF (0.11)",
+        "confidence": 0.1097
+    },
+    {
+        "paper_id": "arXiv:2401.15614",
+        "figure": "P4-Fig2",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0023
+    },
+    {
+        "paper_id": "arXiv:2401.15614",
+        "figure": "P5-Fig3",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0022
+    },
+    {
+        "paper_id": "arXiv:2401.15614",
+        "figure": "P5-Fig4",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0021
+    },
+    {
+        "paper_id": "arXiv:2401.15614",
+        "figure": "P6-Fig5",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0036
+    },
+    {
+        "paper_id": "arXiv:2408.13387",
+        "figure": "P2-Fig1",
+        "status": "REJECTED_LOW_CONF (0.13)",
+        "confidence": 0.133
+    },
+    {
+        "paper_id": "arXiv:2408.13387",
+        "figure": "P4-Fig2",
+        "status": "REJECTED_LOW_CONF (0.04)",
+        "confidence": 0.0362
+    },
+    {
+        "paper_id": "arXiv:2408.13387",
+        "figure": "P10-Fig3",
+        "status": "REJECTED_LOW_CONF (0.15)",
+        "confidence": 0.15
+    },
+    {
+        "paper_id": "arXiv:2408.13387",
+        "figure": "P11-Fig4",
+        "status": "REJECTED_LOW_CONF (0.15)",
+        "confidence": 0.146
+    },
+    {
+        "paper_id": "arXiv:2408.13387",
+        "figure": "P13-Fig5",
+        "status": "REJECTED_LOW_CONF (0.15)",
+        "confidence": 0.15
+    },
+    {
+        "paper_id": "arXiv:2510.19508",
+        "figure": "P6-Fig1",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0008
+    },
+    {
+        "paper_id": "arXiv:2510.19508",
+        "figure": "P8-Fig2",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.001
+    },
+    {
+        "paper_id": "arXiv:2405.11375",
+        "figure": "P2-Fig1",
+        "status": "REJECTED_LOW_CONF (0.04)",
+        "confidence": 0.0427
+    },
+    {
+        "paper_id": "arXiv:2405.11375",
+        "figure": "P4-Fig2",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0042
+    },
+    {
+        "paper_id": "arXiv:2405.11375",
+        "figure": "P5-Fig3",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0038
+    },
+    {
+        "paper_id": "arXiv:2405.11375",
+        "figure": "P7-Fig4",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.002
+    },
+    {
+        "paper_id": "arXiv:2405.11375",
+        "figure": "P8-Fig5",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0031
+    },
+    {
+        "paper_id": "arXiv:2405.11375",
+        "figure": "P9-Fig6",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0035
+    },
+    {
+        "paper_id": "arXiv:2405.11375",
+        "figure": "P10-Fig7",
+        "status": "REJECTED_LOW_CONF (0.01)",
+        "confidence": 0.0071
+    },
+    {
+        "paper_id": "arXiv:2405.11375",
+        "figure": "P10-Fig8",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0043
+    },
+    {
+        "paper_id": "arXiv:2405.11375",
+        "figure": "P13-Fig9",
+        "status": "REJECTED_LOW_CONF (0.42)",
+        "confidence": 0.4189
+    },
+    {
+        "paper_id": "arXiv:2405.11375",
+        "figure": "P24-Fig10",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0033
+    },
+    {
+        "paper_id": "arXiv:2405.11375",
+        "figure": "P26-Fig11",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0036
+    },
+    {
+        "paper_id": "arXiv:2405.11375",
+        "figure": "P27-Fig12",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0028
+    },
+    {
+        "paper_id": "arXiv:2405.11375",
+        "figure": "P28-Fig13",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0031
+    },
+    {
+        "paper_id": "arXiv:2405.11375",
+        "figure": "P28-Fig14",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0024
+    },
+    {
+        "paper_id": "arXiv:2402.18280",
+        "figure": "P2-Fig1",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0039
+    },
+    {
+        "paper_id": "arXiv:2402.18280",
+        "figure": "P3-Fig2",
+        "status": "REJECTED_LOW_CONF (0.01)",
+        "confidence": 0.0077
+    },
+    {
+        "paper_id": "arXiv:2402.18280",
+        "figure": "P3-Fig3",
+        "status": "REJECTED_LOW_CONF (0.02)",
+        "confidence": 0.023
+    },
+    {
+        "paper_id": "arXiv:2402.18280",
+        "figure": "P3-Fig4",
+        "status": "REJECTED_LOW_CONF (0.04)",
+        "confidence": 0.0415
+    },
+    {
+        "paper_id": "arXiv:2402.18280",
+        "figure": "P3-Fig5",
+        "status": "REJECTED_LOW_CONF (0.01)",
+        "confidence": 0.0065
+    },
+    {
+        "paper_id": "arXiv:2402.18280",
+        "figure": "P7-Fig6",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0015
+    },
+    {
+        "paper_id": "arXiv:2402.18280",
+        "figure": "P8-Fig7",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0004
+    },
+    {
+        "paper_id": "arXiv:2402.18280",
+        "figure": "P9-Fig8",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.001
+    },
+    {
+        "paper_id": "arXiv:2402.18280",
+        "figure": "P9-Fig9",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0005
+    },
+    {
+        "paper_id": "arXiv:2401.01392",
+        "figure": "P3-Fig1",
+        "status": "ACCEPTED",
+        "confidence": 0.8222,
+        "model_output": {
+            "is_circuit": true,
+            "algorithm": "Tree-like Memory Structure",
+            "problem_description": "The quantum circuit prepares a quantum mass function after n layers, transforming the initial state |0\u27e9\u2297n to |m\u27e9.",
+            "gates": [
+                "RY"
+            ]
+        }
+    },
+    {
+        "paper_id": "arXiv:2401.01392",
+        "figure": "P4-Fig2",
+        "status": "ACCEPTED",
+        "confidence": 0.923,
+        "model_output": {
+            "is_circuit": true,
+            "algorithm": "Quantum Negation",
+            "problem_description": "The quantum circuit represents the negation of a quantum mass function, transforming the state |m\u27e9 into |m\u27e9 after applying n Pauli-X gates on each qubit.",
+            "gates": [
+                "X"
+            ]
+        }
+    },
+    {
+        "paper_id": "arXiv:2401.01392",
+        "figure": "P5-Fig3",
+        "status": "ACCEPTED",
+        "confidence": 0.9294,
+        "model_output": {
+            "is_circuit": true,
+            "algorithm": "Quantum Circuit for Multiple Rules of Combination",
+            "problem_description": "The quantum circuit is designed to realize different rules of combination (CRC, DRC, Exclusive disjunctive, Customized) for p different mass functions.",
+            "gates": [
+                "U(m1)",
+                "U(m2)",
+                "U(m3)",
+                "X",
+                "CNOT",
+                "H"
+            ]
+        }
+    },
+    {
+        "paper_id": "arXiv:2401.01392",
+        "figure": "P6-Fig4",
+        "status": "ACCEPTED",
+        "confidence": 0.752,
+        "model_output": {
+            "is_circuit": true,
+            "algorithm": "Quantum Circuit",
+            "problem_description": "The quantum circuit simulates a classical error correction code (CRC) for a specific data set.",
+            "gates": [
+                "RY",
+                "X",
+                "Measure"
+            ]
+        }
+    },
+    {
+        "paper_id": "arXiv:2401.01392",
+        "figure": "P6-Fig5",
+        "status": "ACCEPTED",
+        "confidence": 0.8333,
+        "model_output": {
+            "is_circuit": true,
+            "algorithm": "Quantum Circuit",
+            "problem_description": "The circuit simulates a quantum algorithm for a specific problem, likely involving quantum state manipulation and measurement.",
+            "gates": [
+                "RY",
+                "Ry",
+                "RX",
+                "RZ",
+                "CNOT",
+                "Measure"
+            ]
+        }
+    },
+    {
+        "paper_id": "arXiv:2401.01392",
+        "figure": "P6-Fig6",
+        "status": "ACCEPTED",
+        "confidence": 0.9442,
+        "model_output": {
+            "is_circuit": true,
+            "algorithm": "Quantum Circuit",
+            "problem_description": "The circuit simulates the exclusive disjunctive rule of combination.",
+            "gates": [
+                "RY",
+                "X",
+                "CNOT"
+            ]
+        }
+    },
+    {
+        "paper_id": "arXiv:2401.01392",
+        "figure": "P6-Fig7",
+        "status": "ACCEPTED",
+        "confidence": 0.8933,
+        "model_output": {
+            "is_circuit": true,
+            "algorithm": "QFT",
+            "problem_description": "The circuit simulates the customized rule of combination for quantum computing operations.",
+            "gates": [
+                "H",
+                "CNOT",
+                "RX",
+                "Measure"
+            ]
+        }
+    },
+    {
+        "paper_id": "arXiv:2401.01392",
+        "figure": "P7-Fig8",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0011
+    },
+    {
+        "paper_id": "arXiv:2401.01392",
+        "figure": "P8-Fig9",
+        "status": "ACCEPTED",
+        "confidence": 0.8244,
+        "model_output": {
+            "is_circuit": true,
+            "algorithm": "RY gates",
+            "problem_description": "The circuit solves a specific problem using RY gates applied independently without entanglement.",
+            "gates": [
+                "RY"
+            ]
+        }
+    },
+    {
+        "paper_id": "arXiv:2401.01392",
+        "figure": "P8-Fig10",
+        "status": "REJECTED_LOW_CONF (0.15)",
+        "confidence": 0.1521
+    },
+    {
+        "paper_id": "arXiv:2401.01392",
+        "figure": "P9-Fig12",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0015
+    },
+    {
+        "paper_id": "arXiv:2401.01392",
+        "figure": "P9-Fig13",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0013
+    },
+    {
+        "paper_id": "arXiv:2401.01392",
+        "figure": "P9-Fig14",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0013
+    },
+    {
+        "paper_id": "arXiv:2401.01392",
+        "figure": "P9-Fig15",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0014
+    },
+    {
+        "paper_id": "arXiv:2401.01392",
+        "figure": "P9-Fig16",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.001
+    },
+    {
+        "paper_id": "arXiv:2401.01392",
+        "figure": "P9-Fig17",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0013
+    },
+    {
+        "paper_id": "arXiv:2501.03777",
+        "figure": "P2-Fig1",
+        "status": "REJECTED_LOW_CONF (0.01)",
+        "confidence": 0.0059
+    },
+    {
+        "paper_id": "arXiv:2501.03777",
+        "figure": "P4-Fig2",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0014
+    },
+    {
+        "paper_id": "arXiv:2501.03777",
+        "figure": "P5-Fig3",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0011
+    },
+    {
+        "paper_id": "arXiv:2501.03777",
+        "figure": "P6-Fig4",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0016
+    },
+    {
+        "paper_id": "arXiv:2501.03777",
+        "figure": "P6-Fig5",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0017
+    },
+    {
+        "paper_id": "arXiv:2501.03777",
+        "figure": "P7-Fig6",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0016
+    },
+    {
+        "paper_id": "arXiv:2501.03777",
+        "figure": "P7-Fig7",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0013
+    },
+    {
+        "paper_id": "arXiv:2501.03777",
+        "figure": "P8-Fig8",
+        "status": "REJECTED_LOW_CONF (0.00)",
+        "confidence": 0.0015
+    }
+]
