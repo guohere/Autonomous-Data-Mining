@@ -12,18 +12,24 @@ from src.extractor import FigureExtractor
 from src.vision_agent import VisionAgent
 from src.text_miner import TextMiner
 from src.pdf_processor import PDFProcessor
-# Removed: from src.caption_matcher import CaptionMatcher (No longer needed)
 
-# --- CONFIGURATION ---
-EXAM_ID = config.EXAM_ID
+# --- CONFIGURATION & SETUP ---
+EXAM_ID = config.EXAM_ID  # Ensure this is set in your config.py
 TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M")
 
-# Logs
-DEBUG_LOG_PATH = f"debug_log_{TIMESTAMP}.json"
-FINAL_DATASET_NAME = f"dataset_{EXAM_ID}_{TIMESTAMP}.jsonl"
+# 1. Output Paths (Strictly named per PDF instructions)
+# Images must go to "images_<exam ID>"
+IMAGE_OUTPUT_DIR = os.path.join(os.path.dirname(config.FINAL_JSON_PATH), f"images_{EXAM_ID}")
+# Dataset must be a single JSON file
+FINAL_DATASET_NAME = f"dataset_{EXAM_ID}.json" 
 FINAL_DATASET_PATH = os.path.join(os.path.dirname(config.FINAL_JSON_PATH), FINAL_DATASET_NAME)
+# CSV Report
+CSV_FILENAME = f"paper_list_counts_{EXAM_ID}.csv"
+CSV_PATH = os.path.join(os.path.dirname(config.CSV_OUTPUT_PATH), CSV_FILENAME)
+# Debug Log (Internal use)
+DEBUG_LOG_PATH = f"debug_log_{TIMESTAMP}.json"
 
-VISION_THRESHOLD = 0.5 
+VISION_THRESHOLD = 0.25 
 
 GATE_MAPPING = {
     "hadamard": "H", "h-gate": "H", "h": "H", "cnot": "CNOT", "cx": "CNOT", 
@@ -68,95 +74,97 @@ def save_debug(entry):
         except: pass
 
 def main():
-    print(f"--- Starting FULL PIPELINE ---")
-    print(f"--- Dataset Output: {FINAL_DATASET_PATH} ---")
+    print(f"--- Starting PROJECT PIPELINE (Exam ID: {EXAM_ID}) ---")
     print(f"--- Target Goal: {config.TARGET_IMAGES} Images ---")
     
+    # Ensure Image Directory Exists
+    if not os.path.exists(IMAGE_OUTPUT_DIR):
+        os.makedirs(IMAGE_OUTPUT_DIR)
+
+    # Load Paper List
     if not os.path.exists(config.PAPER_LIST_PATH):
         print(f"Error: Put paper list in {config.PAPER_LIST_PATH}")
         return
 
     with open(config.PAPER_LIST_PATH, 'r') as f:
+        # Keep strict order as per PDF requirement
         paper_list = [line.strip() for line in f if line.strip()]
         
-    print(f"--- Processing {len(paper_list)} papers ---")
+    print(f"--- Loaded {len(paper_list)} papers to process ---")
 
     # Initialize Modules
     extractor = FigureExtractor() 
     vision = VisionAgent()        
     miner = TextMiner()
-    pdf_processor = None
     
     # Setup Requests
     session = requests.Session()
     session.headers.update({"User-Agent": USER_AGENT})
 
-    # CSV for Grading Requirements
-    csv_filename = f"paper_list_counts_{EXAM_ID}.csv"
-    csv_path = os.path.join(os.path.dirname(config.CSV_OUTPUT_PATH), csv_filename)
-    
-    if not os.path.exists(csv_path):
-        with open(csv_path, 'w', newline='') as f:
-            writer = csv.writer(f)
-            writer.writerow(["Arxiv ID", "Extracted Images", "Details"])
-
+    # Data Structures for Results
+    final_dataset_dict = {}  # Requirement: Main key is filename, item is dict
+    paper_counts = {pid: None for pid in paper_list} # Track counts. None = Unvisited.
     total_extracted = 0
 
     try:
+        # Iterate strictly in order
         for paper_id in tqdm(paper_list, desc="Processing Papers"):
+            
+            # Check Goal
             if total_extracted >= config.TARGET_IMAGES:
-                print(f"\n[GOAL REACHED] Collected {total_extracted} images.")
+                # If goal reached, we stop processing new papers.
+                # Remaining papers in paper_counts stay as None (Blank in CSV)
                 break
+
+            # Mark paper as visited (0 count initially)
+            paper_counts[paper_id] = 0
 
             # 1. Download
             pdf_path = download_paper(paper_id, session=session)
             if not pdf_path:
-                with open(csv_path, 'a', newline='') as f:
-                    csv.writer(f).writerow([paper_id, 0, "Download Failed"])
+                save_debug({"paper_id": paper_id, "status": "DOWNLOAD_FAILED"})
                 continue
 
-            valid_count_this_paper = 0
-            current_paper_figs = []
-            
-            # Initialize Per-Paper Processor for Full Text mining later
-            pdf_processor = PDFProcessor(pdf_path) 
+            # Initialize Per-Paper Processor
+            pdf_processor = PDFProcessor(pdf_path)
             
             try:
                 full_text = pdf_processor.get_full_text()
                 
-                # 2. Extract Figures (Spatial Matching is now handled INSIDE here)
-                # This returns a clean list of correctly named figures.
-                confirmed_figures = extractor.extract_figures(pdf_path, config.FINAL_IMAGE_DIR)
+                # 2. Extract Figures (Spatial Matching)
+                # Pass the correct exam image dir here
+                confirmed_figures = extractor.extract_figures(pdf_path, IMAGE_OUTPUT_DIR)
                 
                 if not confirmed_figures: 
-                    with open(csv_path, 'a', newline='') as f:
-                         csv.writer(f).writerow([paper_id, 0, "No raw figures found"])
                     continue
                 
                 processed_paths = set() 
 
-                # 3. Vision Pipeline (Iterate confirmed figures directly)
+                # 3. Vision Pipeline
                 for fig in confirmed_figures:
                     if total_extracted >= config.TARGET_IMAGES: break
+                    
+                    # Ensure file exists and isn't duplicate
                     if not os.path.exists(fig['image_path']): continue
                     if fig['image_path'] in processed_paths: continue
                     processed_paths.add(fig['image_path'])
 
                     debug_entry = { "paper_id": paper_id, "figure": f"P{fig['page']}-Fig{fig['figure_number']}", "status": "PENDING" }
 
-                    # B. Vision Classification
+                    # A. Vision Classification
                     real_score = vision.get_classification_score(fig['image_path'], fig['caption'])
                     debug_entry['confidence'] = round(real_score, 4)
                     
                     if real_score > VISION_THRESHOLD:
-                        # C. Text Mining (Context Retrieval)
+                        # B. Text Mining
                         descriptions, positions = miner.extract_context(full_text, fig['figure_number'])
-                        entry_key = os.path.basename(fig['image_path'])
+                        
+                        # Ensure positions are strictly list of tuples
+                        clean_positions = [tuple(p) for p in positions] if positions else []
                         paper_context_str = " ".join(descriptions)
 
-                        # D. Hybrid RAG Extraction
+                        # C. Hybrid RAG Extraction
                         details = vision.extract_details(fig['image_path'], fig['caption'], paper_context_str)
-                        debug_entry['model_output'] = details
                         
                         if details.get("is_circuit") is False:
                             debug_entry['status'] = "REJECTED_LOGIC_CHECK"
@@ -167,65 +175,81 @@ def main():
 
                         debug_entry['status'] = "ACCEPTED"
                         
-                        # Post-Processing
-                        raw_gates = details.get('gates', [])
-                        cleaned_gates_list = clean_gates(raw_gates)
+                        # Data Cleaning
+                        cleaned_gates_list = clean_gates(details.get('gates', []))
                         algo_name = details.get('algorithm', 'Unknown')
-
-                        # Build Final Dataset Entry
+                        
+                        # --- DATASET CONSTRUCTION (STRICT FORMAT) ---
+                        # Requirement: Main key is the filename
+                        filename = os.path.basename(fig['image_path'])
+                        
                         entry_data = {
-                            "image_id": entry_key,
-                            "arxiv_id": paper_id,
-                            "vision_score": real_score,
-                            "page_number": fig['page'],
-                            "figure_number": fig['figure_number'],
-                            "caption": fig['caption'],
-                            "quantum_gates": cleaned_gates_list,
-                            "quantum_problem": algo_name,
-                            "descriptions": descriptions,
-                            "text_position": positions,
-                            "analysis_full": details,
+                            "arxiv_number": str(paper_id),          # PDF: "arxiv number ... (type: string)"
+                            "page_number": int(fig['page']),        # PDF: "page number ... (type: integer)"
+                            "figure_number": int(fig['figure_number']), # PDF: "figure number ... (type: integer)"
+                            "quantum_gates": cleaned_gates_list,    # PDF: "quantum gates ... (type: list of strings)"
+                            "quantum_problem": algo_name,           # PDF: "quantum problem ... (type: string)"
+                            "descriptions": descriptions,           # PDF: "descriptions ... (type: list of strings)"
+                            "text_positions": clean_positions       # PDF: "text positions ... (type: list of tuples)"
                         }
 
-                        # Save Immediately (Stream)
-                        try:
-                            with open(FINAL_DATASET_PATH, 'a', encoding='utf-8') as f:
-                                json.dump(entry_data, f, ensure_ascii=False)
-                                f.write('\n') 
-                        except Exception as e: print(f"Error Saving JSONL: {e}")
+                        # Add to main dictionary
+                        final_dataset_dict[filename] = entry_data
 
-                        valid_count_this_paper += 1
+                        # Update counters
+                        paper_counts[paper_id] += 1
                         total_extracted += 1
-                        current_paper_figs.append(f"P{fig['page']}F{fig['figure_number']}({real_score:.2f})")
-                        tqdm.write(f"   [+] HIT ({total_extracted}/{config.TARGET_IMAGES}): {entry_key}")
+                        
+                        tqdm.write(f"   [+] ADDED: {filename}")
 
                     else:
-                        debug_entry['status'] = f"REJECTED_LOW_CONF ({real_score:.2f})"
+                        # Cleanup rejected images to save space/confusion
                         try: os.remove(fig['image_path'])
                         except: pass
 
                     save_debug(debug_entry)
-
-                # Log paper result to CSV
-                details_str = "; ".join(current_paper_figs) if current_paper_figs else "None"
-                with open(csv_path, 'a', newline='') as f:
-                    csv.writer(f).writerow([paper_id, valid_count_this_paper, details_str])
                 
-                if valid_count_this_paper > 0:
-                    tqdm.write(f"[Finished Paper] {paper_id}: Added +{valid_count_this_paper} images.")
-
             except Exception as e:
                 print(f"[Error Processing Paper] {paper_id}: {e}")
-                with open(csv_path, 'a', newline='') as f:
-                    csv.writer(f).writerow([paper_id, 0, f"Error: {str(e)}"])
             
             finally:
                 if pdf_processor: pdf_processor.close()
 
     finally:
         session.close()
-        print(f"--- Done. Final Dataset: {FINAL_DATASET_PATH} ---")
-        print(f"--- Final CSV Log: {csv_path} ---")
+
+        # --- FINAL OUTPUT GENERATION ---
+
+        # 1. Save JSON Dataset
+        print(f"--- Saving Dataset to {FINAL_DATASET_PATH} ---")
+        try:
+            with open(FINAL_DATASET_PATH, 'w', encoding='utf-8') as f:
+                json.dump(final_dataset_dict, f, indent=4, ensure_ascii=False)
+        except Exception as e:
+            print(f"CRITICAL ERROR SAVING JSON: {e}")
+
+        # 2. Save CSV Report (Strict Formatting)
+        # Columns: Arxiv ID, Extracted Images
+        # Logic: Visited -> count, Unvisited -> blank
+        print(f"--- Saving CSV Report to {CSV_PATH} ---")
+        try:
+            with open(CSV_PATH, 'w', newline='') as f:
+                writer = csv.writer(f)
+                # Header isn't strictly defined but good practice, or follow sample if provided.
+                # PDF says "add a second column". Assuming simple header.
+                # If strictly no header is wanted, comment the next line.
+                writer.writerow(["Arxiv ID", "Extracted Images"]) 
+                
+                for pid in paper_list:
+                    count = paper_counts.get(pid)
+                    if count is not None:
+                        writer.writerow([pid, count]) # Analyzed (0 or >0)
+                    else:
+                        writer.writerow([pid, ""])    # Unanalyzed (Blank)
+        except Exception as e:
+            print(f"CRITICAL ERROR SAVING CSV: {e}")
+
+        print("--- Pipeline Finished ---")
 
 if __name__ == "__main__":
     main()

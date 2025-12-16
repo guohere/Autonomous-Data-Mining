@@ -7,6 +7,16 @@ import gc
 import re
 import config
 import ast
+import numpy as np
+import random
+
+def set_seed(seed=42):
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+
+set_seed(42)
 
 class VisionAgent:
     def __init__(self):
@@ -69,7 +79,17 @@ class VisionAgent:
         match = re.search(r"(\{.*\})", json_str, re.DOTALL)
         if match: 
             json_str = match.group(1)
-            
+
+        if not json_str.strip().endswith("}"):
+        # Try to find the last valid list item and close it
+        # This is a 'heuristic' fix for cut-off lists
+            if '"gates": [' in json_str:
+                # Cut off everything after the last comma to be safe
+                last_comma = json_str.rfind(",")
+                if last_comma > -1:
+                    json_str = json_str[:last_comma] + "]}"
+                else:
+                    json_str += "]}"   
         # Regex to fix trailing commas before closing braces (common LLM error)
         json_str = re.sub(r",\s*([\]}])", r"\1", json_str)
         
@@ -165,7 +185,7 @@ class VisionAgent:
             Fields Required:
             - "algorithm": The specific name of the algorithm (e.g., "Grover", "VQE", "QFT", "Teleportation"). If unknown, infer from the gate structure.
             - "problem_description": A 1-sentence summary of what this specific circuit solves, based on the text provided.
-            - "gates": A list of ALL gate labels visible in the image (e.g., ["H", "CNOT", "Rx", "Measure"]). 
+            - "gates": A list of **UNIQUE** gate types visible in the image (e.g., ["H", "CNOT", "Rx", "Measure"]). 
             
             Output strictly valid JSON:
             {{
@@ -191,7 +211,11 @@ class VisionAgent:
             
             # Generate the JSON response
             with torch.no_grad():
-                outputs = self.model.generate(**inputs, max_new_tokens=512, do_sample=False)
+                outputs = self.model.generate(
+                    **inputs, 
+                    max_new_tokens=512, 
+                    do_sample=False,
+                    repetition_penalty=1.2)
             
             generated_ids = outputs[0][len(inputs.input_ids[0]):]
             response_text = self.processor.decode(generated_ids, skip_special_tokens=True)
