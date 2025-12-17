@@ -173,8 +173,17 @@ def main():
                 processed_paths = set() 
 
                 # 3. Vision Pipeline (Iterate confirmed figures directly)
-                for fig in confirmed_figures:
-                    if total_extracted >= config.TARGET_IMAGES: break
+                for i, fig in confirmed_figures:
+                    if total_extracted >= config.TARGET_IMAGES: 
+                        print(f"Goal reached. Cleaning up remaining {len(confirmed_figures) - i} images from disk...")
+                        
+                        for remaining_fig in confirmed_figures[i:]:
+                            if os.path.exists(remaining_fig['image_path']):
+                                try:
+                                    os.remove(remaining_fig['image_path'])
+                                except OSError:
+                                    pass
+                        break
                     if not os.path.exists(fig['image_path']): continue
                     if fig['image_path'] in processed_paths: continue
                     processed_paths.add(fig['image_path'])
