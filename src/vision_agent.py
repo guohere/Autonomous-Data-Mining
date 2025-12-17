@@ -7,6 +7,8 @@ import gc
 import re
 import config
 import ast
+import random
+import numpy as np
 
 def set_seed(seed=42):
     random.seed(seed)
