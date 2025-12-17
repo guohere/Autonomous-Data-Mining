@@ -23,7 +23,7 @@ DEBUG_LOG_PATH = f"debug_log_{TIMESTAMP}.json"
 FINAL_DATASET_NAME = f"dataset_{EXAM_ID}_{TIMESTAMP}.jsonl"
 FINAL_DATASET_PATH = os.path.join(os.path.dirname(config.FINAL_JSON_PATH), FINAL_DATASET_NAME)
 
-VISION_THRESHOLD = 0.5 
+VISION_THRESHOLD = 0.25 
 
 GATE_MAPPING = {
     "hadamard": "H", "h-gate": "H", "h": "H", "cnot": "CNOT", "cx": "CNOT", 
@@ -92,7 +92,7 @@ def main():
     session.headers.update({"User-Agent": USER_AGENT})
 
     # CSV for Grading Requirements
-    csv_filename = f"paper_list_counts_{EXAM_ID}.csv"
+    csv_filename = f"paper_list_counts_{EXAM_ID}_{VISION_THRESHOLD}.csv"
     csv_path = os.path.join(os.path.dirname(config.CSV_OUTPUT_PATH), csv_filename)
     
     if not os.path.exists(csv_path):
