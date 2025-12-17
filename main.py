@@ -23,7 +23,7 @@ DEBUG_LOG_PATH = f"debug_log_{TIMESTAMP}.json"
 FINAL_DATASET_NAME = f"dataset_{EXAM_ID}_{TIMESTAMP}.jsonl"
 FINAL_DATASET_PATH = os.path.join(os.path.dirname(config.FINAL_JSON_PATH), FINAL_DATASET_NAME)
 
-VISION_THRESHOLD = 0.8 
+VISION_THRESHOLD = 0.5
 
 import re
 
