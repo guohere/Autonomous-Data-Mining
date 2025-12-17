@@ -275,26 +275,8 @@ Processing Papers:   1%|          | 276/26907 [2:23:09<230:12:43, 31.12s/it]
 
 
 
+12_17_2025
+threshold 0.25 discard mixed figures
+Processing:   1%|          | 292/26907 [1:07:18<102:14:19, 13.83s/it]
 
 
-arXiv:2504.01914,0,Error: 'caption'
-arXiv:2501.05616,0,Error: 'caption'
-arXiv:2509.00912,0,Error: 'caption'
-arXiv:2401.15614,0,Error: 'caption'
-arXiv:2408.13387,0,Error: 'caption'
-arXiv:2510.19508,0,Error: 'caption'
-arXiv:2405.11375,0,Error: 'caption'
-arXiv:2402.18280,0,Error: 'caption'
-arXiv:2401.01392,0,Error: 'caption'
-arXiv:2501.03777,0,Error: 'caption'
-
-arXiv:2504.01914,0,None
-arXiv:2501.05616,7,P2F13(0.91); P5F3(0.93); P10F4(0.78); P16F12(0.83); P16F13(0.92); P18F15(0.87); P28F5(0.94)
-arXiv:2509.00912,0,None
-arXiv:2401.15614,0,None
-arXiv:2408.13387,0,None
-arXiv:2510.19508,0,None
-arXiv:2405.11375,0,None
-arXiv:2402.18280,0,None
-arXiv:2401.01392,5,P3F1(0.87); P4F2(0.87); P5F3(0.65); P6F5(0.73); P6F3(0.67)
-arXiv:2501.03777,0,None
