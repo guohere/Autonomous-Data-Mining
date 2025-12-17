@@ -23,36 +23,71 @@ DEBUG_LOG_PATH = f"debug_log_{TIMESTAMP}.json"
 FINAL_DATASET_NAME = f"dataset_{EXAM_ID}_{TIMESTAMP}.jsonl"
 FINAL_DATASET_PATH = os.path.join(os.path.dirname(config.FINAL_JSON_PATH), FINAL_DATASET_NAME)
 
-VISION_THRESHOLD = 0.25 
+VISION_THRESHOLD = 0.8 
 
+import re
+
+# Enhanced Mapping
 GATE_MAPPING = {
-    "hadamard": "H", "h-gate": "H", "h": "H", "cnot": "CNOT", "cx": "CNOT", 
-    "controlled-x": "CNOT", "controlled-not": "CNOT", "paulix": "X", "x-gate": "X", "x": "X", 
-    "not": "X", "pauliy": "Y", "y-gate": "Y", "y": "Y", "pauliz": "Z", "z-gate": "Z", "z": "Z", 
-    "phase-flip": "Z", "measure": "Measurement", "measurement": "Measurement", "meter": "Measurement", 
-    "m": "Measurement", "toffoli": "Toffoli", "ccx": "Toffoli", "swap": "SWAP", "s": "S", 
-    "s-gate": "S", "s†": "S_dag", "t": "T", "t-gate": "T", "t†": "T_dag", "rx": "Rx", "ry": "Ry", "rz": "Rz"
+    # Basic
+    "hadamard": "H", "h-gate": "H", "h": "H",
+    "x": "X", "x-gate": "X", "paulix": "X", "not": "X",
+    "y": "Y", "y-gate": "Y", "pauliy": "Y",
+    "z": "Z", "z-gate": "Z", "pauliz": "Z", "phase-flip": "Z",
+    
+    # Controlled
+    "cnot": "CNOT", "cx": "CNOT", "controlled-x": "CNOT", "controlled-not": "CNOT",
+    "cz": "CZ", "controlled-z": "CZ", # Added CZ (very common)
+    
+    # Phase / Rotation
+    "s": "S", "s-gate": "S",
+    "t": "T", "t-gate": "T",
+    "rx": "Rx", "ry": "Ry", "rz": "Rz",
+    "p": "Phase", "phase": "Phase",
+    
+    # Conjugates (The Tricky Part)
+    "s†": "S_dag", "sdag": "S_dag", "s+": "S_dag", "sdagger": "S_dag",
+    "t†": "T_dag", "tdag": "T_dag", "t+": "T_dag", "tdagger": "T_dag",
+    
+    # Multi-Qubit / Other
+    "swap": "SWAP",
+    "toffoli": "Toffoli", "ccx": "Toffoli",
+    "measure": "Measurement", "measurement": "Measurement", 
+    "meter": "Measurement", "m": "Measurement",
+    "barrier": "Barrier" # Added Barrier
 }
 
 def clean_gates(raw_list):
-    """Normalizes gate names to a standard set."""
-    cleaned = []
+    cleaned = set()
     if not isinstance(raw_list, list): return []
+
     for item in raw_list:
-        g_name = ""
-        if isinstance(item, dict): g_name = item.get("gate", str(item))
-        elif isinstance(item, str): g_name = item
+        # Extract string
+        g_raw = item.get("gate", str(item)) if isinstance(item, dict) else str(item)
         
-        if g_name:
-            g_clean = str(g_name).strip().replace("gate", "").strip()
-            g_lower = g_clean.lower()
+        # 1. Lowercase immediately
+        g_clean = g_raw.lower().strip()
+        
+        # 2. Remove "gate" suffix
+        g_clean = re.sub(r'\s*gate\s*', '', g_clean)
+        
+        # 3. Parameter Strip (UPDATED)
+        # We now allow letters, numbers, AND the dagger symbol (†)
+        # We also stop at open parenthesis '(' or brackets '['
+        match = re.match(r'^([a-z0-9†]+)', g_clean)
+        
+        if match:
+            core_name = match.group(1)
             
-            if g_lower in GATE_MAPPING: 
-                cleaned.append(GATE_MAPPING[g_lower])
-            elif len(g_clean) < 15 and " " not in g_clean: 
-                cleaned.append(g_clean)
-                
-    return list(set(cleaned))
+            # Check map
+            if core_name in GATE_MAPPING:
+                cleaned.add(GATE_MAPPING[core_name])
+            
+            # Fallback for unknown valid gates (e.g., U3, Rxx)
+            elif len(core_name) <= 6 and core_name.isalnum():
+                cleaned.add(core_name.upper())
+
+    return list(cleaned)
 
 def save_debug(entry):
     """Appends debug info to a JSON list safely."""

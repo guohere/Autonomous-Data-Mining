@@ -38,7 +38,7 @@ class VisionAgent:
             self.processor = AutoProcessor.from_pretrained(
                 config.VISION_MODEL_PATH,
                 min_pixels=256*28*28,
-                max_pixels=1024*28*28 # Increased slightly for better gate recognition
+                max_pixels=512*28*28 # Increased slightly for better gate recognition
             )
 
             # Pre-compute token IDs for Yes/No probability check
@@ -108,23 +108,30 @@ class VisionAgent:
             
             # --- IMPROVED PROMPT: VISUAL GATEKEEPER ---
             # This prompt forces the model to reject plots, graphs, and flowcharts.
+
+            
             prompt = f"""
             Context: {caption[:200]}
             
-            Task: Verify if this image is strictly a QUANTUM CIRCUIT DIAGRAM.
+            Task: Determine if this image is a PURE Quantum Circuit Diagram.
             
-            Visual Definition:
-            1. MUST show horizontal lines (wires) representing qubits.
-            2. MUST show time flowing left-to-right.
+            Criteria for YES (Pure Circuit):
+            1. The image MUST be DOMINATED (>80% area) by horizontal qubit wires and gates.
+            2. MUST show Time flows left-to-right.
             3. MUST show discrete gate symbols (H, X, CNOT dots) placed ON the wires.
             
-            Negative Constraints (Answer No if):
-            - It is a data plot (X/Y axes with numbers).
-            - It is a standard flowchart (boxes connected by arrows in loops).
-            - It is a 3D hardware photo.
-            - It is a Bloch sphere representation.
-
-            Is this a Quantum Circuit diagram? Answer Yes or No.
+            Criteria for NO (Reject Mixed Figures and other Figures):
+            - REJECT if the image contains Graph Neural Networks (nodes connected by messy diagonal lines).
+            - REJECT if the image contains XY data plots, bar charts, or performance graphs.
+            - REJECT if it is a high-level system architecture (e.g., "HPC-QC integrated system" diagrams).
+            - REJECT if the circuit is just a small sub-panel ((a) Circuit, (b) Plot).
+            - REJECT if It is a data plot (X/Y axes with numbers).
+            - REJECT if It is a standard flowchart (boxes connected by arrows in loops).
+            - REJECT if It is a 3D hardware photo.
+            - REJECT if It is a Bloch sphere representation.
+            
+            Look at the image provided. Is this strictly a pure quantum circuit diagram? 
+            Answer strictly Yes or No.
             """
             
             messages = [
@@ -177,7 +184,7 @@ class VisionAgent:
             You are an expert Quantum Computing Researcher.
             
             Input Data:
-            1. IMAGE: A quantum circuit diagram.
+            1. IMAGE: A pure quantum circuit.
             2. CAPTION: "{caption[:300]}"
             3. PAPER EXCERPT: "{paper_context[:1000]}"
             
@@ -186,7 +193,7 @@ class VisionAgent:
             Fields Required:
             - "algorithm": The specific name of the algorithm (e.g., "Grover", "VQE", "QFT", "Teleportation"). If unknown, infer from the gate structure.
             - "problem_description": A 1-sentence summary of what this specific circuit solves, based on the text provided.
-            - "gates": A list of Unique gate labels visible in the image (e.g., ["H", "CNOT", "Rx", "Measure"]). 
+            - "gates": A list of all gate labels visible in the image (e.g., ["H", "CNOT", "Rx", "Measure"]). 
             
             Output strictly valid JSON:
             {{
