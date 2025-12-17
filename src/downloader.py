@@ -20,6 +20,8 @@ def download_paper(paper_id, session=None):
     # Use the cache directory from your config
     save_path = os.path.join(config.PDF_CACHE_DIR, f"{clean_id}.pdf")
     
+    os.makedirs(os.path.dirname(save_path), exist_ok=True)
+    
     # --- 1. Smart Local Check (Instant) ---
     if os.path.exists(save_path):
         # Check if file is valid (not empty/corrupted)

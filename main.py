@@ -2,7 +2,6 @@ import csv
 import json
 import os
 import requests
-import shutil
 from datetime import datetime
 from tqdm import tqdm
 
@@ -12,7 +11,6 @@ from src.extractor import FigureExtractor
 from src.vision_agent import VisionAgent
 from src.text_miner import TextMiner
 from src.pdf_processor import PDFProcessor
-# Removed: from src.caption_matcher import CaptionMatcher (No longer needed)
 
 # --- CONFIGURATION ---
 EXAM_ID = config.EXAM_ID
@@ -127,13 +125,17 @@ def main():
     session.headers.update({"User-Agent": USER_AGENT})
 
     # CSV for Grading Requirements
-    csv_filename = f"paper_list_counts_{EXAM_ID}_{VISION_THRESHOLD}.csv"
+    csv_filename = f"paper_list_counts_{EXAM_ID}.csv"
     csv_path = os.path.join(os.path.dirname(config.CSV_OUTPUT_PATH), csv_filename)
     
     if not os.path.exists(csv_path):
         with open(csv_path, 'w', newline='') as f:
             writer = csv.writer(f)
-            writer.writerow(["Arxiv ID", "Extracted Images", "Details"])
+            writer.writerow(["Arxiv ID", "Extracted Images"])
+
+    full_dataset_payload = {}
+
+    processed_papers = set()
 
     total_extracted = 0
 
@@ -209,9 +211,7 @@ def main():
 
                         # Build Final Dataset Entry
                         entry_data = {
-                            "image_id": entry_key,
                             "arxiv_id": paper_id,
-                            "vision_score": real_score,
                             "page_number": fig['page'],
                             "figure_number": fig['figure_number'],
                             "caption": fig['caption'],
@@ -219,14 +219,14 @@ def main():
                             "quantum_problem": algo_name,
                             "descriptions": descriptions,
                             "text_position": positions,
-                            "analysis_full": details,
                         }
+
+                        full_dataset_payload[entry_key] = entry_data
 
                         # Save Immediately (Stream)
                         try:
-                            with open(FINAL_DATASET_PATH, 'a', encoding='utf-8') as f:
-                                json.dump(entry_data, f, ensure_ascii=False)
-                                f.write('\n') 
+                            with open(FINAL_DATASET_PATH, 'w', encoding='utf-8') as f:
+                                json.dump(full_dataset_payload, f, indent=4, ensure_ascii=False)
                         except Exception as e: print(f"Error Saving JSONL: {e}")
 
                         valid_count_this_paper += 1
@@ -242,21 +242,32 @@ def main():
                     save_debug(debug_entry)
 
                 # Log paper result to CSV
-                details_str = "; ".join(current_paper_figs) if current_paper_figs else "None"
                 with open(csv_path, 'a', newline='') as f:
-                    csv.writer(f).writerow([paper_id, valid_count_this_paper, details_str])
+                    csv.writer(f).writerow([paper_id, valid_count_this_paper])
                 
+                processed_papers.add(paper_id)
+
                 if valid_count_this_paper > 0:
                     tqdm.write(f"[Finished Paper] {paper_id}: Added +{valid_count_this_paper} images.")
 
             except Exception as e:
                 print(f"[Error Processing Paper] {paper_id}: {e}")
                 with open(csv_path, 'a', newline='') as f:
-                    csv.writer(f).writerow([paper_id, 0, f"Error: {str(e)}"])
+                    csv.writer(f).writerow([paper_id, 0])
+                    
+                    processed_papers.add(paper_id)
             
             finally:
                 if pdf_processor: pdf_processor.close()
 
+        print("--- Finalizing CSV with remaining papers ---")
+    
+        with open(csv_path, 'a', newline='') as f:
+            writer = csv.writer(f)
+            for pid in paper_list:
+                if pid not in processed_papers:
+                    # Requirement: "For the papers... you did not look into, leave the value blank" 
+                    writer.writerow([pid, ""]) 
     finally:
         session.close()
         print(f"--- Done. Final Dataset: {FINAL_DATASET_PATH} ---")
