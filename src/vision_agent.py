@@ -102,23 +102,31 @@ class VisionAgent:
         return score
 
     def detect_plots_poison_pill(self, image):
+        """
+        Stage 2: Strict Purity Filter.
+        Rejects ANY image containing data plots, graphs, or non-circuit diagrams.
+        """
         prompt = """
-        Task: Identify if this image is a DATA PLOT, CHART, or DIAGRAM (Bad) instead of a QUANTUM CIRCUIT (Good).
+        Task: STRICTLY checking for "Pure Quantum Circuits". 
+        The user wants ONLY schematic circuit diagrams. 
         
-        Answer YES (It is a Plot/Bad) if the image contains:
-        1. X/Y Data Plots, Bar Charts, Histograms, or Function Graphs.
-        2. Energy Level Diagrams (short disconnected horizontal bars with vertical/diagonal arrows).
-        3. Flowcharts or System Architectures (boxes connected by SINGLE curved/thin arrows, not quantum wires).
-        4. Standalone Math Text (inference rules) that has NO circuit wires.
-        
-        CRITICAL EXCEPTIONS - Answer NO (It is a Circuit) if:
-        - The image contains **Gate Blocks**: Rectangular boxes (colored or white, labeled like 'QFT', 'Add', 'Oracle', 'U') that have **continuous horizontal lines (wires)** entering and exiting them.
-        - The image is a **Circuit Equation**: Two circuit fragments separated by an equals sign (=) or an arrow.
-        - It is a **High-Level Circuit**: It uses large named modules instead of small gates, but they are still connected by horizontal "rails" (wires) representing time.
+        Answer YES (REJECT the image) if it contains ANY of the following:
+        1. **Data Plots**: X/Y line graphs, bar charts, scatter plots, histograms.
+        2. **Heatmaps**: Grid-like colored squares representing error rates or matrices (like Fig 3c/d).
+        3. **State Transition/Energy Diagrams**: Short disconnected horizontal bars ("steps") connected by DIAGONAL arrows (like Fig 7).
+        4. **Mixed/Composite Figures**: If the image has multiple panels (a, b, c) and ANY of them is a plot/graph/heatmap, reject the WHOLE image.
+        5. **Math-Heavy Derivations**: Large blocks of equation text without circuit wires.
+
+        Answer NO (KEEP the image) ONLY if:
+        - The image consists **EXCLUSIVELY** of Quantum Circuit elements:
+            * Horizontal wires (qubit lines).
+            * Gate boxes (H, X, CNOT, etc.).
+            * Circuit Equations (e.g., "Circuit A = Circuit B").
+        - There are NO data plots or heatmaps anywhere in the image.
 
         Decision:
-        - YES = It is a Plot/Chart/Flowchart (Bad).
-        - NO = It is a Circuit (Good).
+        - YES = Contains forbidden non-circuit elements (Reject).
+        - NO = Pure Circuit Schematic (Keep).
         """
         return self._run_vlm_check(image, prompt)
 
