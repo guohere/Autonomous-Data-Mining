@@ -102,27 +102,23 @@ class VisionAgent:
         return score
 
     def detect_plots_poison_pill(self, image):
-        """
-        Stage 2: The Critic (Hybrid Version).
-        Specific "Bad" categories + Specific "Good" Protections.
-        """
         prompt = """
-        Task: Analyze this image for NON-CIRCUIT artifacts.
+        Task: Identify if this image is a DATA PLOT, CHART, or DIAGRAM (Bad) instead of a QUANTUM CIRCUIT (Good).
         
-        Answer YES if the image contains:
-        1. X/Y Data Plots, Bar Charts, Histograms, or Heatmaps.
-        2. STANDALONE Mathematical Inference Rules (lines with text above/below that are NOT wires).
-        3. State Machines (circles connected by curved arrows).
-        4. High-level Block Diagrams (system architecture without qubits).
-        5. Energy Level or Transition Diagrams.
-           - Visual Definition: Short, disconnected horizontal bars representing states (e.g., |00>, |11>) connected by diagonal or vertical arrows.
-           - Key Distinction: These look like "steps" or a "tree," whereas a quantum circuit has continuous horizontal lines spanning the width of the image.
+        Answer YES (It is a Plot/Bad) if the image contains:
+        1. X/Y Data Plots, Bar Charts, Histograms, or Function Graphs.
+        2. Energy Level Diagrams (short disconnected horizontal bars with vertical/diagonal arrows).
+        3. Flowcharts or System Architectures (boxes connected by SINGLE curved/thin arrows, not quantum wires).
+        4. Standalone Math Text (inference rules) that has NO circuit wires.
         
-        CRITICAL EXCEPTION:
-        - Do NOT answer Yes if the "math" is just a label inside a square Gate Box (e.g. Rz(theta), |0>). 
-        - Math acting as gate parameters is VALID.
-        
-        Answer NO if it is a circuit, even if it has math labels on the gates.
+        CRITICAL EXCEPTIONS - Answer NO (It is a Circuit) if:
+        - The image contains **Gate Blocks**: Rectangular boxes (colored or white, labeled like 'QFT', 'Add', 'Oracle', 'U') that have **continuous horizontal lines (wires)** entering and exiting them.
+        - The image is a **Circuit Equation**: Two circuit fragments separated by an equals sign (=) or an arrow.
+        - It is a **High-Level Circuit**: It uses large named modules instead of small gates, but they are still connected by horizontal "rails" (wires) representing time.
+
+        Decision:
+        - YES = It is a Plot/Chart/Flowchart (Bad).
+        - NO = It is a Circuit (Good).
         """
         return self._run_vlm_check(image, prompt)
 
@@ -162,8 +158,7 @@ class VisionAgent:
             # we check if it was fooled by a plot next to a circuit.
             plot_score = self.detect_plots_poison_pill(image)
             
-            # If it looks like a plot (>50%), we nuke the score
-            if plot_score > 0.5:
+            if plot_score > 0.8:
                 # Penalize heavily. 
                 # If plot_score is 0.9 (definitely a plot), final score becomes tiny.
                 final_score = circuit_score * (1.0 - plot_score)
