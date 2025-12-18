@@ -103,34 +103,24 @@ class VisionAgent:
 
     def detect_plots_poison_pill(self, image):
         """
-        Stage 2: The Critic (Generic/Structural Version).
-        Rejects images based on GEOMETRIC and STRUCTURAL violations, 
-        rather than just specific categories.
+        Stage 2: The Critic (Hybrid Version).
+        Specific "Bad" categories + Specific "Good" Protections.
         """
         prompt = """
-        Task: Identify if this image VIOLATES the strict visual topology of a Quantum Circuit.
+        Task: Detect NON-CIRCUIT artifacts in this image.
         
-        A Quantum Circuit MUST consist of continuous horizontal lines (rails) representing qubits.
+        Answer YES (Reject) if the image contains:
+        1. **Data Plots**: X/Y axes, histograms, heatmaps, or function curves.
+        2. **State Transition Graphs**: Nodes (e.g., text like |01>) connected by arrows, lacking continuous horizontal qubit rails.
+        3. **Heavy Math**: Large blocks of equations or inference rules (fraction bars).
+        4. **Flowcharts**: Boxes connected by loops/arrows in all directions.
         
-        Answer YES (Reject) if the image shows ANY of these Structural Violations:
+        CRITICAL PROTECTIONS (Answer NO - Safe):
+        - **Composite Circuits**: If the image contains multiple sub-panels (labeled a, b, c) and EACH panel is a valid circuit (horizontal lines), it is SAFE.
+        - **Dense Circuits**: A complex circuit with many gates is SAFE.
+        - **Labeled Gates**: Math formulas INSIDE a gate box are SAFE.
         
-        1. **Violation: Graph-like Topology**
-           - Objects are connected by arrows moving in arbitrary directions (diagonal, vertical, curved loops).
-           - It looks like a network, state machine, or flowchart (nodes + edges) rather than parallel rails.
-           - (This catches State Transition Diagrams and Flowcharts).
-           
-        2. **Violation: Coordinate Systems**
-           - Contains X/Y axes, numerical tick marks, grids, or continuous function curves.
-           - (This catches Plots, Histograms, and Heatmaps).
-           
-        3. **Violation: Text/Symbol Density**
-           - The image is dominated by large blocks of mathematical equations, fraction bars, or alphanumeric code.
-           - (This catches Inference Rules and Algorithms).
-        
-        CRITICAL EXCEPTION:
-        - Do NOT reject if the "text" is just small labels inside square gate boxes on a horizontal line.
-        
-        Answer YES if any violation is present. Answer NO only if it is a valid Rail-based Circuit.
+        Does the image contain a Violation? Answer Yes or No.
         """
         return self._run_vlm_check(image, prompt)
 
