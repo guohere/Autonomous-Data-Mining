@@ -118,11 +118,8 @@ class VisionAgent:
         5. **Math-Heavy Derivations**: Large blocks of equation text without circuit wires.
 
         Answer NO (KEEP the image) ONLY if:
-        - The image consists **EXCLUSIVELY** of Quantum Circuit elements:
-            * Horizontal wires (qubit lines).
-            * Gate boxes (H, X, CNOT, etc.).
-            * Circuit Equations (e.g., "Circuit A = Circuit B").
-        - There are NO data plots or heatmaps anywhere in the image.
+        
+        - There are only quantum Circuit or Circuits in the image.
 
         Decision:
         - YES = Contains forbidden non-circuit elements (Reject).
