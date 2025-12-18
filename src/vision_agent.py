@@ -103,27 +103,31 @@ class VisionAgent:
 
     def detect_plots_poison_pill(self, image):
         """
-        Stage 2: Strict Purity Filter.
-        Rejects ANY image containing data plots, graphs, or non-circuit diagrams.
+        Stage 2: The Ruthless Critic.
+        No "Safe" clauses. Pure negative detection.
+        If it finds a plot, it kills the score.
         """
         prompt = """
-        Task: STRICTLY checking for "Pure Quantum Circuits". 
-        The user wants ONLY schematic circuit diagrams. 
+        Task: Scan this image for DISQUALIFYING scientific artifacts.
         
-        Answer YES (REJECT the image) if it contains ANY of the following:
-        1. **Data Plots**: X/Y line graphs, bar charts, scatter plots, histograms.
-        2. **Heatmaps**: Grid-like colored squares representing error rates or matrices (like Fig 3c/d).
-        3. **State Transition/Energy Diagrams**: Short disconnected horizontal bars ("steps") connected by DIAGONAL arrows (like Fig 7).
-        4. **Mixed/Composite Figures**: If the image has multiple panels (a, b, c) and ANY of them is a plot/graph/heatmap, reject the WHOLE image.
-        5. **Math-Heavy Derivations**: Large blocks of equation text without circuit wires.
-
-        Answer NO (KEEP the image) ONLY if:
+        Answer YES (Reject) if the image contains ANY of the following:
         
-        - There are only quantum Circuit or Circuits in the image.
-
-        Decision:
-        - YES = Contains forbidden non-circuit elements (Reject).
-        - NO = Pure Circuit Schematic (Keep).
+        1. **Coordinate Systems**: 
+           - Visible X/Y axes with numerical tick marks.
+           - Heatmaps (colored grids representing data).
+           - Bar charts, histograms, or line graphs.
+           
+        2. **Graph Topology (Non-Circuit)**:
+           - Nodes (circles/text) connected by arrows in a network or loop.
+           - Diagonal or curved connections that violate the "horizontal rail" structure of quantum circuits.
+           - (This catches State Transition Diagrams and Flowcharts).
+           
+        3. **Heavy Math Layouts**:
+           - Large blocks of equations (e.g., "H = ...").
+           - Inference rules (horizontal fraction bars with text above/below).
+        
+        Answer NO (Accept) ONLY if the image is free of these artifacts. 
+        (Note: Multiple circuit panels labeled (a), (b) are acceptable ONLY if they contain no plots).
         """
         return self._run_vlm_check(image, prompt)
 
@@ -149,6 +153,10 @@ class VisionAgent:
                 3. It represents a sequence of operations over time.
             NOTE: Complex gates (boxes with math inside) ARE allowed.
             Based strictly on the visual features, is this image a Quantum Circuit Diagram?
+            REJECT if the image is a composite figure containing multiple sub-labels (e.g., (a), (b)) 
+            where ANY sub-panel is a data plot, graph, or heatmap. The image must contain ONLY circuit elements. 
+            If there are X/Y axes with numerical ticks, answer No.
+
             Answer with one word: Yes or No.
             """
             
