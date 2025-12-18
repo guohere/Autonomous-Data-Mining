@@ -171,7 +171,7 @@ class VisionAgent:
             # we check if it was fooled by a plot next to a circuit.
             plot_score = self.detect_plots_poison_pill(image)
             
-            if plot_score > 0.8:
+            if plot_score > 0.5:
                 # Penalize heavily. 
                 # If plot_score is 0.9 (definitely a plot), final score becomes tiny.
                 final_score = circuit_score * (1.0 - plot_score)
