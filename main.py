@@ -1,7 +1,11 @@
+# -*- coding: utf-8 -*-
 import csv
 import json
 import os
 import requests
+import re
+import torch 
+import gc
 from datetime import datetime
 from tqdm import tqdm
 
@@ -16,16 +20,15 @@ from src.pdf_processor import PDFProcessor
 EXAM_ID = config.EXAM_ID
 TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M")
 
-# Logs
+# Output Paths
 DEBUG_LOG_PATH = f"debug_log_{TIMESTAMP}.json"
 FINAL_DATASET_NAME = f"dataset_{EXAM_ID}_{TIMESTAMP}.jsonl"
 FINAL_DATASET_PATH = os.path.join(os.path.dirname(config.FINAL_JSON_PATH), FINAL_DATASET_NAME)
 
+# Threshold: Since "Poison Pill" drops plots to < 0.2, 0.5 is a safe cutoff.
 VISION_THRESHOLD = 0.5
 
-import re
-
-# Enhanced Mapping
+# --- ENHANCED GATE MAPPING ---
 GATE_MAPPING = {
     # Basic
     "hadamard": "H", "h-gate": "H", "h": "H",
@@ -35,7 +38,7 @@ GATE_MAPPING = {
     
     # Controlled
     "cnot": "CNOT", "cx": "CNOT", "controlled-x": "CNOT", "controlled-not": "CNOT",
-    "cz": "CZ", "controlled-z": "CZ", # Added CZ (very common)
+    "cz": "CZ", "controlled-z": "CZ",
     
     # Phase / Rotation
     "s": "S", "s-gate": "S",
@@ -43,7 +46,7 @@ GATE_MAPPING = {
     "rx": "Rx", "ry": "Ry", "rz": "Rz",
     "p": "Phase", "phase": "Phase",
     
-    # Conjugates (The Tricky Part)
+    # Conjugates
     "s†": "S_dag", "sdag": "S_dag", "s+": "S_dag", "sdagger": "S_dag",
     "t†": "T_dag", "tdag": "T_dag", "t+": "T_dag", "tdagger": "T_dag",
     
@@ -52,26 +55,29 @@ GATE_MAPPING = {
     "toffoli": "Toffoli", "ccx": "Toffoli",
     "measure": "Measurement", "measurement": "Measurement", 
     "meter": "Measurement", "m": "Measurement",
-    "barrier": "Barrier" # Added Barrier
+    "barrier": "Barrier"
 }
 
 def clean_gates(raw_list):
+    """
+    Normalizes gate names using the GATE_MAPPING.
+    Handles 'Rx(theta)' -> 'Rx' stripping.
+    """
     cleaned = set()
     if not isinstance(raw_list, list): return []
 
     for item in raw_list:
-        # Extract string
+        # Extract string if it's a dict (some models output {"gate": "H"})
         g_raw = item.get("gate", str(item)) if isinstance(item, dict) else str(item)
         
-        # 1. Lowercase immediately
+        # 1. Lowercase & Strip
         g_clean = g_raw.lower().strip()
         
-        # 2. Remove "gate" suffix
+        # 2. Remove "gate" suffix (e.g., "h gate" -> "h")
         g_clean = re.sub(r'\s*gate\s*', '', g_clean)
         
-        # 3. Parameter Strip (UPDATED)
-        # We now allow letters, numbers, AND the dagger symbol (†)
-        # We also stop at open parenthesis '(' or brackets '['
+        # 3. Regex: Capture the first alphanumeric sequence (including dagger)
+        # Stops at parenthesis '(', brackets '[', or spaces
         match = re.match(r'^([a-z0-9†]+)', g_clean)
         
         if match:
@@ -81,7 +87,7 @@ def clean_gates(raw_list):
             if core_name in GATE_MAPPING:
                 cleaned.add(GATE_MAPPING[core_name])
             
-            # Fallback for unknown valid gates (e.g., U3, Rxx)
+            # Fallback for valid-looking gates not in map (e.g. U3)
             elif len(core_name) <= 6 and core_name.isalnum():
                 cleaned.add(core_name.upper())
 
@@ -134,9 +140,7 @@ def main():
             writer.writerow(["Arxiv ID", "Extracted Images"])
 
     full_dataset_payload = {}
-
     processed_papers = set()
-
     total_extracted = 0
 
     try:
@@ -145,7 +149,7 @@ def main():
                 print(f"\n[GOAL REACHED] Collected {total_extracted} images.")
                 break
 
-            # 1. Download
+            # --- 1. Download ---
             pdf_path = download_paper(paper_id, session=session)
             if not pdf_path:
                 with open(csv_path, 'a', newline='') as f:
@@ -153,16 +157,14 @@ def main():
                 continue
 
             valid_count_this_paper = 0
-            current_paper_figs = []
             
-            # Initialize Per-Paper Processor for Full Text mining later
+            # --- 2. Initialize PDF Processor ---
             pdf_processor = PDFProcessor(pdf_path) 
             
             try:
                 full_text = pdf_processor.get_full_text()
                 
-                # 2. Extract Figures (Spatial Matching is now handled INSIDE here)
-                # This returns a clean list of correctly named figures.
+                # --- 3. Extract Figures ---
                 confirmed_figures = extractor.extract_figures(pdf_path, config.FINAL_IMAGE_DIR)
                 
                 if not confirmed_figures: 
@@ -172,40 +174,35 @@ def main():
                 
                 processed_paths = set() 
 
-                # 3. Vision Pipeline (Iterate confirmed figures directly)
-                for i, fig in confirmed_figures:
+                # --- 4. Vision Pipeline ---
+                for i, fig in enumerate(confirmed_figures):
                     if total_extracted >= config.TARGET_IMAGES: 
-                        print(f"Goal reached. Cleaning up remaining {len(confirmed_figures) - i} images from disk...")
-                        
-                        for remaining_fig in confirmed_figures[i:]:
-                            if os.path.exists(remaining_fig['image_path']):
-                                try:
-                                    os.remove(remaining_fig['image_path'])
-                                except OSError:
-                                    pass
-                        break
+                        break # Break inner loop
+                    
                     if not os.path.exists(fig['image_path']): continue
                     if fig['image_path'] in processed_paths: continue
                     processed_paths.add(fig['image_path'])
 
                     debug_entry = { "paper_id": paper_id, "figure": f"P{fig['page']}-Fig{fig['figure_number']}", "status": "PENDING" }
 
-                    # B. Vision Classification
+                    # A. Vision Classification (The "Ruthless Hunter")
+                    # If it's a plot, score will be ~0.05 to 0.3. If circuit, ~0.8+
                     real_score = vision.get_classification_score(fig['image_path'], fig['caption'])
                     debug_entry['confidence'] = round(real_score, 4)
                     
                     if real_score > VISION_THRESHOLD:
-                        # C. Text Mining (Context Retrieval)
+                        # B. Text Mining (Context Retrieval)
                         descriptions, positions = miner.extract_context(full_text, fig['figure_number'])
                         entry_key = os.path.basename(fig['image_path'])
                         paper_context_str = " ".join(descriptions)
 
-                        # D. Hybrid RAG Extraction
+                        # C. Detail Extraction (Hybrid RAG)
                         details = vision.extract_details(fig['image_path'], fig['caption'], paper_context_str)
                         debug_entry['model_output'] = details
                         
+                        # Logic Check: Did extraction fail or return invalid JSON?
                         if details.get("is_circuit") is False:
-                            debug_entry['status'] = "REJECTED_LOGIC_CHECK"
+                            debug_entry['status'] = "REJECTED_EXTRACTION_FAILURE"
                             try: os.remove(fig['image_path'])
                             except: pass
                             save_debug(debug_entry)
@@ -240,15 +237,18 @@ def main():
 
                         valid_count_this_paper += 1
                         total_extracted += 1
-                        current_paper_figs.append(f"P{fig['page']}F{fig['figure_number']}({real_score:.2f})")
                         tqdm.write(f"   [+] HIT ({total_extracted}/{config.TARGET_IMAGES}): {entry_key}")
 
                     else:
-                        debug_entry['status'] = f"REJECTED_LOW_CONF ({real_score:.2f})"
+                        # Rejected by Poison Pill
+                        debug_entry['status'] = f"REJECTED_POISON_PILL ({real_score:.2f})"
                         try: os.remove(fig['image_path'])
                         except: pass
 
                     save_debug(debug_entry)
+                    
+                    # Memory Cleanup per Image to prevent VRAM fragmentation
+                    torch.cuda.empty_cache()
 
                 # Log paper result to CSV
                 with open(csv_path, 'a', newline='') as f:
@@ -258,16 +258,24 @@ def main():
 
                 if valid_count_this_paper > 0:
                     tqdm.write(f"[Finished Paper] {paper_id}: Added +{valid_count_this_paper} images.")
+                
+                # Cleanup: Delete unused images for this paper immediately
+                # (Images that were extracted but not added to dataset)
+                for fig in confirmed_figures:
+                    if os.path.exists(fig['image_path']) and os.path.basename(fig['image_path']) not in full_dataset_payload:
+                        try: os.remove(fig['image_path'])
+                        except: pass
 
             except Exception as e:
                 print(f"[Error Processing Paper] {paper_id}: {e}")
                 with open(csv_path, 'a', newline='') as f:
-                    csv.writer(f).writerow([paper_id, 0])
-                    
+                    csv.writer(f).writerow([paper_id, 0, "Processing Error"])
                     processed_papers.add(paper_id)
             
             finally:
                 if pdf_processor: pdf_processor.close()
+                gc.collect()
+                torch.cuda.empty_cache()
 
         print("--- Finalizing CSV with remaining papers ---")
     
@@ -275,7 +283,6 @@ def main():
             writer = csv.writer(f)
             for pid in paper_list:
                 if pid not in processed_papers:
-                    # Requirement: "For the papers... you did not look into, leave the value blank" 
                     writer.writerow([pid, ""]) 
     finally:
         session.close()
