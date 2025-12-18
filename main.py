@@ -120,6 +120,9 @@ def main():
         
     print(f"--- Processing {len(paper_list)} papers ---")
 
+    if os.path.exists(FINAL_DATASET_PATH):
+        os.remove(FINAL_DATASET_PATH)
+
     # Initialize Modules
     extractor = FigureExtractor() 
     vision = VisionAgent()        
@@ -231,7 +234,7 @@ def main():
 
                         # Save Immediately (Stream)
                         try:
-                            with open(FINAL_DATASET_PATH, 'w', encoding='utf-8') as f:
+                            with open(FINAL_DATASET_PATH, 'a', encoding='utf-8') as f:
                                 json.dump(full_dataset_payload, f, indent=4, ensure_ascii=False)
                         except Exception as e: print(f"Error Saving JSONL: {e}")
 
