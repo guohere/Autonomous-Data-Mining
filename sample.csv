@@ -279,16 +279,13 @@ Processing Papers:   2%|▏         | 506/26907 [1:29:04<77:27:44, 10.56s/it]
 
 Processing Papers:   2%|▏         | 614/26907 [1:46:39<76:07:31, 10.42s/it]
 
-arXiv:2504.01914,0,Error: 'caption'
-arXiv:2501.05616,0,Error: 'caption'
-arXiv:2509.00912,0,Error: 'caption'
-arXiv:2401.15614,0,Error: 'caption'
-arXiv:2408.13387,0,Error: 'caption'
-arXiv:2510.19508,0,Error: 'caption'
-arXiv:2405.11375,0,Error: 'caption'
-arXiv:2402.18280,0,Error: 'caption'
-arXiv:2401.01392,0,Error: 'caption'
-arXiv:2501.03777,0,Error: 'caption'
+Group
+Not Being Processed     26818
+Found Valid Figures        86
+No raw figures found       52
+Download Failed             6
+
+
 
 arXiv:2504.01914,0,None
 arXiv:2501.05616,7,P2F13(0.91); P5F3(0.93); P10F4(0.78); P16F12(0.83); P16F13(0.92); P18F15(0.87); P28F5(0.94)

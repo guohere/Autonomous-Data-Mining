@@ -22,7 +22,7 @@ TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M")
 
 # Output Paths
 DEBUG_LOG_PATH = f"debug_log_{TIMESTAMP}.json"
-FINAL_DATASET_NAME = f"dataset_{EXAM_ID}_{TIMESTAMP}.jsonl"
+FINAL_DATASET_NAME = f"dataset_{EXAM_ID}.jsonl"
 FINAL_DATASET_PATH = os.path.join(os.path.dirname(config.FINAL_JSON_PATH), FINAL_DATASET_NAME)
 
 # Threshold: Since "Poison Pill" drops plots to < 0.2, 0.5 is a safe cutoff.
@@ -142,7 +142,6 @@ def main():
             writer = csv.writer(f)
             writer.writerow(["Arxiv ID", "Extracted Images"])
 
-    full_dataset_payload = {}
     processed_papers = set()
     total_extracted = 0
 
@@ -156,7 +155,7 @@ def main():
             pdf_path = download_paper(paper_id, session=session)
             if not pdf_path:
                 with open(csv_path, 'a', newline='') as f:
-                    csv.writer(f).writerow([paper_id, 0, "Download Failed"])
+                    csv.writer(f).writerow([paper_id, 0])
                 continue
 
             valid_count_this_paper = 0
@@ -172,10 +171,11 @@ def main():
                 
                 if not confirmed_figures: 
                     with open(csv_path, 'a', newline='') as f:
-                         csv.writer(f).writerow([paper_id, 0, "No raw figures found"])
+                         csv.writer(f).writerow([paper_id, 0])
                     continue
                 
                 processed_paths = set() 
+                accepted_files_this_paper = set()
 
                 # --- 4. Vision Pipeline ---
                 for i, fig in enumerate(confirmed_figures):
@@ -218,25 +218,32 @@ def main():
                         cleaned_gates_list = clean_gates(raw_gates)
                         algo_name = details.get('algorithm', 'Unknown')
 
+                        current_positions = [(-1, -1)] + positions
+
+                        try:
+                            final_fig_num = int(fig['figure_number'])
+                        except:
+                            final_fig_num = 0 # Fallback if data is bad
+
                         # Build Final Dataset Entry
                         entry_data = {
-                            "arxiv_id": paper_id,
-                            "page_number": fig['page'],
-                            "figure_number": fig['figure_number'],
-                            "caption": fig['caption'],
+                            "arxiv_number": paper_id,
+                            "page_number": int(fig['page']),
+                            "figure_number": final_fig_num,
                             "quantum_gates": cleaned_gates_list,
                             "quantum_problem": algo_name,
-                            "descriptions": descriptions,
-                            "text_position": positions,
+                            "descriptions": [fig['caption']] + descriptions,
+                            "text_position": current_positions,
                         }
 
-                        full_dataset_payload[entry_key] = entry_data
 
-                        # Save Immediately (Stream)
                         try:
                             with open(FINAL_DATASET_PATH, 'a', encoding='utf-8') as f:
-                                json.dump(full_dataset_payload, f, indent=4, ensure_ascii=False)
+                                single_entry = {entry_key: entry_data}
+                                f.write(json.dumps(single_entry, ensure_ascii=False) + "\n")
                         except Exception as e: print(f"Error Saving JSONL: {e}")
+
+                        accepted_files_this_paper.add(entry_key)
 
                         valid_count_this_paper += 1
                         total_extracted += 1
@@ -265,14 +272,16 @@ def main():
                 # Cleanup: Delete unused images for this paper immediately
                 # (Images that were extracted but not added to dataset)
                 for fig in confirmed_figures:
-                    if os.path.exists(fig['image_path']) and os.path.basename(fig['image_path']) not in full_dataset_payload:
-                        try: os.remove(fig['image_path'])
+                    fname = os.path.basename(fig['image_path'])
+                    if os.path.exists(fig['image_path']) and fname not in accepted_files_this_paper:
+                        try: 
+                            os.remove(fig['image_path'])
                         except: pass
 
             except Exception as e:
                 print(f"[Error Processing Paper] {paper_id}: {e}")
                 with open(csv_path, 'a', newline='') as f:
-                    csv.writer(f).writerow([paper_id, 0, "Processing Error"])
+                    csv.writer(f).writerow([paper_id, 0])
                     processed_papers.add(paper_id)
             
             finally:
@@ -288,6 +297,31 @@ def main():
                 if pid not in processed_papers:
                     writer.writerow([pid, ""]) 
     finally:
+        # --- NEW: Convert JSONL to Final Dictionary ---
+        print("--- Converting temp data to Final JSON Dictionary... ---")
+        
+        # We will save the final file as .json
+        final_valid_json_path = FINAL_DATASET_PATH.replace(".jsonl", ".json")
+        final_dict = {}
+        
+        if os.path.exists(FINAL_DATASET_PATH):
+            # 1. Read the Safe Lines
+            with open(FINAL_DATASET_PATH, 'r', encoding='utf-8') as f:
+                for line in f:
+                    try:
+                        data = json.loads(line.strip())
+                        final_dict.update(data) 
+                    except: continue
+            
+            # 2. Write the Pretty Dictionary
+            with open(final_valid_json_path, 'w', encoding='utf-8') as f:
+                json.dump(final_dict, f, indent=4, ensure_ascii=False)
+                
+            print(f"--- SUCCESS: Dataset saved to {final_valid_json_path} ---")
+            
+            # Optional: Remove the temp file
+            # os.remove(FINAL_DATASET_PATH)
+
         session.close()
         print(f"--- Done. Final Dataset: {FINAL_DATASET_PATH} ---")
         print(f"--- Final CSV Log: {csv_path} ---")
