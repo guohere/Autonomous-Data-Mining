@@ -14,7 +14,6 @@ except: pass
 class FigureExtractor:
     def __init__(self):
         print("[Extractor] Initializing Hybrid YOLO + Spatial Matcher...")
-        
         # --- STRICT MODEL SELECTION ---
         self.model_file = "yolov8m-doclaynet.pt"
         self.repo_id = "hantian/yolo-doclaynet"

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 import csv
 import json
 import os
@@ -11,7 +10,7 @@ from tqdm import tqdm
 
 import config
 from src.downloader import download_paper, USER_AGENT
-from src.extractor import FigureExtractor
+from figure_extractor import FigureExtractor
 from src.vision_agent import VisionAgent
 from src.text_miner import TextMiner
 from src.pdf_processor import PDFProcessor
