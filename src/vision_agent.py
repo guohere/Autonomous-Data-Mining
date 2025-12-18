@@ -103,31 +103,23 @@ class VisionAgent:
 
     def detect_plots_poison_pill(self, image):
         """
-        Stage 2: The Ruthless Critic.
-        No "Safe" clauses. Pure negative detection.
-        If it finds a plot, it kills the score.
+        Specifically looks for DATA PLOTS to Reject them.
+        Returns: High score if it IS a plot (Bad for us).
         """
         prompt = """
-        Task: Scan this image for DISQUALIFYING scientific artifacts.
+        Analyze this image for scientific data plotting artifacts.
         
-        Answer YES (Reject) if the image contains ANY of the following:
+        Answer YES if the image contains:
+        1. X/Y Data Plots, Bar Charts, Histograms, or Heatmaps.
+        2. STANDALONE Mathematical Inference Rules (lines with text above/below that are NOT wires).
+        3. State Machines (circles connected by curved arrows).
+        4. High-level Block Diagrams (system architecture without qubits).
         
-        1. **Coordinate Systems**: 
-           - Visible X/Y axes with numerical tick marks.
-           - Heatmaps (colored grids representing data).
-           - Bar charts, histograms, or line graphs.
-           
-        2. **Graph Topology (Non-Circuit)**:
-           - Nodes (circles/text) connected by arrows in a network or loop.
-           - Diagonal or curved connections that violate the "horizontal rail" structure of quantum circuits.
-           - (This catches State Transition Diagrams and Flowcharts).
-           
-        3. **Heavy Math Layouts**:
-           - Large blocks of equations (e.g., "H = ...").
-           - Inference rules (horizontal fraction bars with text above/below).
+        CRITICAL EXCEPTION:
+        - Do NOT answer Yes if the "math" is just a label inside a square Gate Box (e.g. Rz(theta), |0>). 
+        - Math acting as gate parameters is VALID.
         
-        Answer NO (Accept) ONLY if the image is free of these artifacts. 
-        (Note: Multiple circuit panels labeled (a), (b) are acceptable ONLY if they contain no plots).
+        Answer NO if it is a circuit, even if it has math labels on the gates.
         """
         return self._run_vlm_check(image, prompt)
 
@@ -148,15 +140,11 @@ class VisionAgent:
             Task: Is this image a QUANTUM CIRCUIT DIAGRAM?
             
             Visual Definition of a Quantum Circuit:
-                1. It MUST have continuous horizontal lines (wires) representing qubits, running from left to right.
+                1. It MUST have horizontal lines (wires) representing qubits, running from left to right.
                 2. It MUST have discrete symbols (boxes with letters like H, X, Z; or control dots joined by vertical lines) placed specifically ON these horizontal lines.
                 3. It represents a sequence of operations over time.
-            NOTE: Complex gates (boxes with math inside) ARE allowed.
+            
             Based strictly on the visual features, is this image a Quantum Circuit Diagram?
-            REJECT if the image is a composite figure containing multiple sub-labels (e.g., (a), (b)) 
-            where ANY sub-panel is a data plot, graph, or heatmap. The image must contain ONLY circuit elements. 
-            If there are X/Y axes with numerical ticks, answer No.
-
             Answer with one word: Yes or No.
             """
             
@@ -171,6 +159,7 @@ class VisionAgent:
             # we check if it was fooled by a plot next to a circuit.
             plot_score = self.detect_plots_poison_pill(image)
             
+            # If it looks like a plot (>50%), we nuke the score
             if plot_score > 0.5:
                 # Penalize heavily. 
                 # If plot_score is 0.9 (definitely a plot), final score becomes tiny.
