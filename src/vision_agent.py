@@ -111,12 +111,16 @@ class VisionAgent:
         Analyze this image for scientific data plotting artifacts.
         
         Answer YES if the image contains ANY of the following:
-        1. X/Y Axes with numerical tick marks (0, 10, 20...).
-        2. Scatter plots, line graphs, or function curves.
-        3. Bar charts or histograms.
-        4. Heatmaps or colored grid data.
-        5. Bloch Spheres (3D balls with arrows).
-        6. Composite figures labeled (a), (b) where ONE part is a plot.
+        - Mathematical Inference Rules (horizontal fraction bars with text above and below).
+        - Large blocks of mathematical equations, code snippets, or algorithms.
+        - State Machines or Finite Automata (circles connected by curved arrows, no wires).
+        - X/Y Axes with numerical tick marks (0, 10, 20...).
+        - Scatter plots, line graphs, or function curves.
+        - Bar charts or histograms.
+        - Heatmaps or colored grid data.
+        - Bloch Spheres (3D balls with arrows).
+        - Composite figures labeled (a), (b) where ONE part is a plot.
+        - High-level system architectures (block diagrams without qubits).
         
         Answer NO if it is purely a schematic diagram (like a circuit or flowchart) with no data axes.
         """
@@ -138,12 +142,13 @@ class VisionAgent:
             Context: {caption[:200]}
             Task: Is this image a QUANTUM CIRCUIT DIAGRAM?
             
-            Criteria:
-            - Must show horizontal qubit wires (lines) and gates (boxes/icons).
-            - Time must flow left-to-right.
+            Visual Definition of a Quantum Circuit:
+                1. It MUST have horizontal lines (wires) representing qubits, running from left to right.
+                2. It MUST have discrete symbols (boxes with letters like H, X, Z; or control dots joined by vertical lines) placed specifically ON these horizontal lines.
+                3. It represents a sequence of operations over time.
             
-            Ignore simple flowcharts. Look for specific quantum notation (H, CNOT, Measure).
-            Answer strictly Yes or No.
+            Based strictly on the visual features, is this image a Quantum Circuit Diagram?
+            Answer with one word: Yes or No.
             """
             
             circuit_score = self._run_vlm_check(image, circuit_prompt)
