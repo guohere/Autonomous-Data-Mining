@@ -103,23 +103,34 @@ class VisionAgent:
 
     def detect_plots_poison_pill(self, image):
         """
-        Specifically looks for DATA PLOTS to Reject them.
-        Returns: High score if it IS a plot (Bad for us).
+        Stage 2: The Critic (Generic/Structural Version).
+        Rejects images based on GEOMETRIC and STRUCTURAL violations, 
+        rather than just specific categories.
         """
         prompt = """
-        Analyze this image for scientific data plotting artifacts.
+        Task: Identify if this image VIOLATES the strict visual topology of a Quantum Circuit.
         
-        Answer YES if the image contains:
-        1. X/Y Data Plots, Bar Charts, Histograms, or Heatmaps.
-        2. STANDALONE Mathematical Inference Rules (lines with text above/below that are NOT wires).
-        3. State Machines (circles connected by curved arrows).
-        4. High-level Block Diagrams (system architecture without qubits).
+        A Quantum Circuit MUST consist of continuous horizontal lines (rails) representing qubits.
+        
+        Answer YES (Reject) if the image shows ANY of these Structural Violations:
+        
+        1. **Violation: Graph-like Topology**
+           - Objects are connected by arrows moving in arbitrary directions (diagonal, vertical, curved loops).
+           - It looks like a network, state machine, or flowchart (nodes + edges) rather than parallel rails.
+           - (This catches State Transition Diagrams and Flowcharts).
+           
+        2. **Violation: Coordinate Systems**
+           - Contains X/Y axes, numerical tick marks, grids, or continuous function curves.
+           - (This catches Plots, Histograms, and Heatmaps).
+           
+        3. **Violation: Text/Symbol Density**
+           - The image is dominated by large blocks of mathematical equations, fraction bars, or alphanumeric code.
+           - (This catches Inference Rules and Algorithms).
         
         CRITICAL EXCEPTION:
-        - Do NOT answer Yes if the "math" is just a label inside a square Gate Box (e.g. Rz(theta), |0>). 
-        - Math acting as gate parameters is VALID.
+        - Do NOT reject if the "text" is just small labels inside square gate boxes on a horizontal line.
         
-        Answer NO if it is a circuit, even if it has math labels on the gates.
+        Answer YES if any violation is present. Answer NO only if it is a valid Rail-based Circuit.
         """
         return self._run_vlm_check(image, prompt)
 
