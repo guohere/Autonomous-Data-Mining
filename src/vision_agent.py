@@ -107,16 +107,19 @@ class VisionAgent:
         Specific "Bad" categories + Specific "Good" Protections.
         """
         prompt = """
-        Task: Detect NON-CIRCUIT artifacts in this image.
+        Task: Analyze this image for NON-CIRCUIT artifacts.
         
-        Answer YES (Reject) if the image contains:
-        1. **Data Plots**: X/Y axes, histograms, heatmaps, or function curves.
-        2. **State Transition Graphs**: Nodes (e.g., text like |01>) connected by arrows, lacking continuous horizontal qubit rails.
-        3. **Heavy Math**: Large blocks of equations or inference rules (fraction bars).
-        4. **Flowcharts**: Boxes connected by loops/arrows in all directions.
+        Answer YES if the image contains:
+        1. X/Y Data Plots, Bar Charts, Histograms, or Heatmaps.
+        2. STANDALONE Mathematical Inference Rules (lines with text above/below that are NOT wires).
+        3. State Machines (circles connected by curved arrows).
+        4. High-level Block Diagrams (system architecture without qubits).
         
-        Answer NO (Accept) ONLY if the image is free of these artifacts. 
-        (Note: Multiple circuit panels labeled (a), (b) are acceptable ONLY if they contain no plots).
+        CRITICAL EXCEPTION:
+        - Do NOT answer Yes if the "math" is just a label inside a square Gate Box (e.g. Rz(theta), |0>). 
+        - Math acting as gate parameters is VALID.
+        
+        Answer NO if it is a circuit, even if it has math labels on the gates.
         """
         return self._run_vlm_check(image, prompt)
 
@@ -140,7 +143,7 @@ class VisionAgent:
                 1. It MUST have horizontal lines (wires) representing qubits, running from left to right.
                 2. It MUST have discrete symbols (boxes with letters like H, X, Z; or control dots joined by vertical lines) placed specifically ON these horizontal lines.
                 3. It represents a sequence of operations over time.
-            
+            NOTE: Complex gates (boxes with math inside) ARE allowed.
             Based strictly on the visual features, is this image a Quantum Circuit Diagram?
             Answer with one word: Yes or No.
             """
