@@ -28,7 +28,6 @@ class VisionAgent:
                 bnb_4bit_use_double_quant=True,
                 bnb_4bit_quant_type="nf4",
                 bnb_4bit_compute_dtype=torch.float16,
-                llm_int8_enable_fp32_cpu_offload=True
             )
             self.model = Qwen2VLForConditionalGeneration.from_pretrained(
                 config.VISION_MODEL_PATH,
@@ -110,19 +109,17 @@ class VisionAgent:
         prompt = """
         Analyze this image for scientific data plotting artifacts.
         
-        Answer YES if the image contains ANY of the following:
-        - Mathematical Inference Rules (horizontal fraction bars with text above and below).
-        - Large blocks of mathematical equations, code snippets, or algorithms.
-        - State Machines or Finite Automata (circles connected by curved arrows, no wires).
-        - X/Y Axes with numerical tick marks (0, 10, 20...).
-        - Scatter plots, line graphs, or function curves.
-        - Bar charts or histograms.
-        - Heatmaps or colored grid data.
-        - Bloch Spheres (3D balls with arrows).
-        - Composite figures labeled (a), (b) where ONE part is a plot.
-        - High-level system architectures (block diagrams without qubits).
+        Answer YES if the image contains:
+        1. X/Y Data Plots, Bar Charts, Histograms, or Heatmaps.
+        2. STANDALONE Mathematical Inference Rules (lines with text above/below that are NOT wires).
+        3. State Machines (circles connected by curved arrows).
+        4. High-level Block Diagrams (system architecture without qubits).
         
-        Answer NO if it is purely a schematic diagram (like a circuit or flowchart) with no data axes.
+        CRITICAL EXCEPTION:
+        - Do NOT answer Yes if the "math" is just a label inside a square Gate Box (e.g. Rz(theta), |0>). 
+        - Math acting as gate parameters is VALID.
+        
+        Answer NO if it is a circuit, even if it has math labels on the gates.
         """
         return self._run_vlm_check(image, prompt)
 
