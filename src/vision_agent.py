@@ -115,12 +115,8 @@ class VisionAgent:
         3. **Heavy Math**: Large blocks of equations or inference rules (fraction bars).
         4. **Flowcharts**: Boxes connected by loops/arrows in all directions.
         
-        CRITICAL PROTECTIONS (Answer NO - Safe):
-        - **Composite Circuits**: If the image contains multiple sub-panels (labeled a, b, c) and EACH panel is a valid circuit (horizontal lines), it is SAFE.
-        - **Dense Circuits**: A complex circuit with many gates is SAFE.
-        - **Labeled Gates**: Math formulas INSIDE a gate box are SAFE.
-        
-        Does the image contain a Violation? Answer Yes or No.
+        Answer NO (Accept) ONLY if the image is free of these artifacts. 
+        (Note: Multiple circuit panels labeled (a), (b) are acceptable ONLY if they contain no plots).
         """
         return self._run_vlm_check(image, prompt)
 
