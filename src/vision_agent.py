@@ -199,6 +199,37 @@ class VisionAgent:
                 "gates": ["..."] 
             }}
             """
+            # In vision_agent.py -> extract_details()
+
+            prompt = f"""
+            You are an expert Quantum Computing Researcher.
+            Input Data:
+            1. IMAGE: A quantum circuit diagram.
+            2. CAPTION: "{caption[:300]}"
+            3. PAPER CONTEXT: "{paper_context[:1000]}"
+
+            Task: Analyze the image and text to identify the specific quantum algorithm or protocol
+            and the quantum gates.
+
+            Step 1: REASONING (Internal Thought Process)
+            - Look at the gate sequence (e.g., Hadamard -> Oracle -> Diffusion operator suggests Grover's).
+            - Look at specific gate labels (e.g., "U_f", "QFT", "Syndrome").
+            - Check the text for algorithm names (e.g., "VQE", "Shor", "Teleportation").
+            - If the text mentions a specific application (e.g., "ground state energy"), note it.
+
+            Step 2: SUMMARIZATION (Final Output)
+            - Combine your reasoning into a single string for "quantum_problem".
+            - FORMAT: "[Algorithm Name]: [What it solves/does]"
+            - FORBIDDEN: Do not use generic terms like "Quantum Circuit" or "Schematic" unless absolutely nothing else is known.
+
+            Output strictly valid JSON:
+            {{
+                "is_circuit": true, 
+                "reasoning": "...",
+                "quantum_problem": "...",
+                "gates": ["..."] 
+            }}
+            """
             
             messages = [{"role": "user", "content": [{"type": "image", "image": image}, {"type": "text", "text": prompt}]}]
             text_input = self.processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)

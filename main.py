@@ -116,7 +116,7 @@ def main():
         return
 
     with open(config.PAPER_LIST_PATH, 'r') as f:
-        paper_list = [line.strip() for line in f if line.strip()]
+        paper_list = [line.strip() for line in f if line.strip()] [:30]
         
     print(f"--- Processing {len(paper_list)} papers ---")
 
@@ -216,8 +216,8 @@ def main():
                         # Post-Processing
                         raw_gates = details.get('gates', [])
                         cleaned_gates_list = clean_gates(raw_gates)
-                        algo_name = details.get('algorithm', 'Unknown')
-
+                        quantum_problem = details.get('quantum_problem', 'Unknown')
+                        reasoning = details.get('reasoning', 'Empty')
                         current_positions = [(-1, -1)] + positions
 
                         try:
@@ -231,9 +231,10 @@ def main():
                             "page_number": int(fig['page']),
                             "figure_number": final_fig_num,
                             "quantum_gates": cleaned_gates_list,
-                            "quantum_problem": algo_name,
+                            "quantum_problem": quantum_problem,
                             "descriptions": [fig['caption']] + descriptions,
                             "text_position": current_positions,
+                            "reasoning": reasoning
                         }
 
 
