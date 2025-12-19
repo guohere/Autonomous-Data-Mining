@@ -177,29 +177,6 @@ class VisionAgent:
         self._clear_memory()
         try:
             image = Image.open(image_path).convert("RGB")
-            
-            prompt = f"""
-            You are an expert Quantum Computing Researcher.
-            Input Data:
-            1. IMAGE: A pure quantum circuit.
-            2. CAPTION: "{caption[:300]}"
-            3. PAPER EXCERPT: "{paper_context[:1000]}"
-            
-            Task: Extract technical details into a JSON object.
-            Fields:
-            - "algorithm": Name of the algorithm (e.g., "Grover", "VQE").
-            - "problem_description": 1-sentence summary of what this circuit solves.
-            - "gates": A list of all gate labels visible (e.g., ["H", "CNOT"]).
-            
-            Output strictly valid JSON:
-            {{ 
-                "is_circuit": true, 
-                "algorithm": "...", 
-                "problem_description": "...", 
-                "gates": ["..."] 
-            }}
-            """
-            # In vision_agent.py -> extract_details()
 
             prompt = f"""
             You are an expert Quantum Computing Researcher.
