@@ -1,0 +1,325 @@
+{
+    "2501.05616_p2_fig2.png": {
+        "arxiv_number": "arXiv:2501.05616",
+        "page_number": 2,
+        "figure_number": 2,
+        "quantum_gates": [
+            "H",
+            "F"
+        ],
+        "quantum_problem": "Preparing a superposition of n basis-kets in a quantum algorithm or protocol",
+        "descriptions": [
+            "Fig. 2.  𝑥 has  𝑚 qubits, and  𝑦 register has  1  qubit. The right figure is one step in the repeat-until-success program to prepare the superposition state.  𝜑 = 1 √ 𝑛 Í 𝑛 𝑗 = 0   | 𝑗 ⟩ 𝑚 if  𝑣 =  1 ; otherwise,  𝜑 = 1 √",
+            "cuit 𝐻 𝑓(| 𝑗⟩) = (−𝑖) 𝑗|𝑗⟩𝑚 𝑥: |0⟩𝑚 ... Í2𝑚-1 𝑗=0 (−𝑖) 𝑗| 𝑗⟩𝑚 ... 𝐻   (b) Preparing Superposition of 𝑛Basis-kets 𝐻 (𝑥<𝑛) @ 𝑦 𝑥: |0⟩𝑚 𝐻 𝜑 . . . 𝐻 𝑦: |0⟩1 𝑣     Fig. 2. 𝑥has 𝑚qubits, and 𝑦register has 1 qubit. The right figure is one step in the repeat-until-success program to prepare the superposition state. 𝜑= 1 √𝑛 Í𝑛 𝑗=0 |𝑗⟩𝑚if 𝑣= 1; otherwise, 𝜑= 1 √ 2𝑚−𝑛 Í2𝑚 𝑗",
+            "might affect every basis-ket in a superposition that might contain exponentially many basis-ket states, unlike the classical programs, where only a single basis-ket might be affected. For example, in Figure 2a, a function 𝑓is applied to every basis-ket in the quantum superposition state after all Hadamard operations were applied. Moreover, many quantum languages are circuit gate-based [Aleksandrowicz et a",
+            "riting programs becomes unintuitive. For example, given the above simple 𝑛basis-ket program property, it is not straightforward to develop the program. Validating Quantum State Preparation Programs 3 Figure 2b shows a one-step procedure of the repeat-until-success program implementation of the 𝑛basis-ket program. The procedure starts with a series of Hadamard operations to prepare a uniform superposition",
+            "nsitions between single basis-kets. We can infer the global state behavior based on the single basis-ket behavior through the quantum summation formula below. This resembles an array map operation in Figure 2a. Oqasm in VQO [Li et al. 2022] is a language that permits the definitions of quantum oracles with efficient verification and testing facilities using the following summation formula: ∀𝑗. 𝑥𝑗−→𝑓(𝑥𝑗) Σ",
+            "lue is observed after measurement, we know that the desired state is successfully prepared; otherwise, we repeat the one-step procedure. One example of a one-step repeat-until-success procedure is in Figure 2b to repeat the 𝑛basis-ket superposition state. If we measure out 𝑣= 1, the desired state 𝜑is prepared; otherwise, we repeat the procedure. No Cloning. The no-cloning theorem indicates no general way",
+            "𝑏=0 𝜑 Quantum State Φ ::= 𝜃→𝜑 Fig. 4. Pqasm state syntax. 𝑆denotes a sequence of 𝑆. |𝑐⟩𝑛+1 ≡|𝑐[0]⟩1 ⊗... ⊗|𝑐[𝑛]⟩1, with |𝑐| = 𝑛+1. As a running example, we program the 𝑛basis-ket state preparation in Figure 2b in Pqasm below. The repeat-until-success program creates an qubit array 𝑞consisting of all zeroes and a new qubit 𝑞′, applies a Hadamard gate to each qubit in 𝑞, uses a comparison operator (𝑞<𝑛) @𝑞′",
+            "robability of having the good states is the division of number of possible basis-vector values with 𝐵(𝑒(𝑞)) = true and the number of possible basis-vector values 𝑒(𝑞) for all possible assignments. In Figure 2b, the effectiveness can be described as 𝑛 2𝑚; such a property can be validated by sampling. In some complicated cases, the right property might be hard to validate, but one can always use Rocq to ver"
+        ],
+        "text_position": [
+            [
+                -1,
+                -1
+            ],
+            [
+                4034,
+                4440
+            ],
+            [
+                6410,
+                6818
+            ],
+            [
+                6953,
+                7361
+            ],
+            [
+                16669,
+                17077
+            ],
+            [
+                17396,
+                17804
+            ],
+            [
+                19065,
+                19473
+            ],
+            [
+                49387,
+                49795
+            ]
+        ],
+        "reasoning": "The image shows a quantum circuit with Hadamard gates and a function f applied to the state. The text mentions preparing a superposition of n basis-kets, which is a step in the repeat-until-success program. This suggests the circuit is part of a quantum algorithm or protocol."
+    },
+    "2501.05616_p5_fig3.png": {
+        "arxiv_number": "arXiv:2501.05616",
+        "page_number": 5,
+        "figure_number": 3,
+        "quantum_gates": [
+            "H",
+            "CNOT"
+        ],
+        "quantum_problem": "Preparing a GHZ state",
+        "descriptions": [
+            "Fig. 3. GHZ Circuit",
+            "tion on a quantum datum consists of a series of quantum operations, each acting on a subset of qubits in the quantum datum. In the standard form, quantum computations are expressed as circuits, as in Figure 3, which depicts a circuit that prepares the Greenberger-Horne-Zeilinger (GHZ) state [Greenberger et al. 1989] — an 𝑛-qubit entangled datum of the form: |GHZ𝑛⟩= 1 √ 2 (Ë𝑛|0⟩+ Ë𝑛|1⟩). In these circuits,",
+            "|0⟩+ Ë𝑛|1⟩). In these circuits, each horizontal wire represents a qubit, and boxes on these wires indicate quantum operations, or gates. Validating Quantum State Preparation Programs 5 The circuit in Figure 3 uses 𝑛qubits and applies 𝑛gates: a Hadamard (H) gate and 𝑛−1 controlled-not (CNOT) gates. Applying a gate to a quantum datum evolves it. Its traditional semantics is expressed by multiplying the datu",
+            "2𝑛matrices. Except for measurement gates, a gate’s matrix must be unitary and thus preserve appropriate invariants of quantum data’s amplitudes. |0⟩ 𝐻 • . . . |0⟩ • . . . |0⟩ . . . ...... . . . • |0⟩ Fig. 3. GHZ Circuit A measurement operation extracts classical information from a quantum datum. It collapses the datum to a basis-ket with a probability related to the datum’s amplitudes (measurement proba"
+        ],
+        "text_position": [
+            [
+                -1,
+                -1
+            ],
+            [
+                14552,
+                14960
+            ],
+            [
+                14929,
+                15337
+            ],
+            [
+                15428,
+                15834
+            ]
+        ],
+        "reasoning": "The circuit prepares a Greenberger-Horne-Zeilinger (GHZ) state using a Hadamard gate and controlled-not gates."
+    },
+    "2501.05616_p10_fig9.png": {
+        "arxiv_number": "arXiv:2501.05616",
+        "page_number": 10,
+        "figure_number": 9,
+        "quantum_gates": [
+            "Ry"
+        ],
+        "quantum_problem": "Ensuring qubits inside a controlled Ry operation have the same type",
+        "descriptions": [
+            "Fig. 9. Ensuring qubits inside a controlled  Ry have the same type.",
+            "to locate the first appearance of Hadamard operations, identify them as the source of superposition, and apply treatments for them in our validation testing framework; see Section 4.1. • 𝑅𝑦(0) 𝑅𝑦(𝑟) Fig. 9. Ensuring qubits inside a controlled Ry have the same type. In controlled operations (rules CuN and CuH), we ensure that the pre- and post-type environments are the same. In CU 𝑞𝜄, if 𝜄contains a Ry",
+            "In controlled operations (rules CuN and CuH), we ensure that the pre- and post-type environments are the same. In CU 𝑞𝜄, if 𝜄contains a Ry operation, applying to a qubit 𝑞, 𝑞must already be Rot type. Figure 9 provides a pro- gramming prototype satisfying this type requirement, where programmers explicitly add a Ry gate before the controlled Ry operation to ensure the second qubit is in Rot type. The extra"
+        ],
+        "text_position": [
+            [
+                -1,
+                -1
+            ],
+            [
+                35258,
+                35664
+            ],
+            [
+                35525,
+                35933
+            ]
+        ],
+        "reasoning": "The image shows a quantum circuit with two Ry gates, Ry(0) and Ry(r), connected in sequence. The text mentions that the qubits inside a controlled Ry operation must have the same type, and it provides a programming prototype where a Ry gate is added before the controlled Ry operation to ensure the second qubit is in Rot type."
+    },
+    "2501.05616_p16_fig13.png": {
+        "arxiv_number": "arXiv:2501.05616",
+        "page_number": 16,
+        "figure_number": 13,
+        "quantum_gates": [
+            "H"
+        ],
+        "quantum_problem": "Modular Exponentiation",
+        "descriptions": [
+            "Fig. 13. Modular Exponentiation Circuits",
+            "ents with different superposition structures. For example, in Shor’s algorithm, we need to prepare a superposition of pairs of a number (𝑥) and the modular multiplication result of the number (𝑐𝑥%𝑛) (Figure 13). A difficulty in developing state preparation programs is that quantum program operations might affect every basis-ket in a superposition that might contain exponentially many basis-ket states, unli",
+            "ement. ‘K’ means thousand, ‘M’ means million’. 𝐻 • 𝑞1 : |0⟩ 𝐻 • . . . . . . 𝐻 • 𝜑1 (𝑐20 ∗𝑞2) %𝑛 (𝑐21 ∗𝑞2) %𝑛 (𝑐2𝑚−1 ∗𝑞2) %𝑛 𝑞2 : |1⟩ . . . . . .       Fig. 13. Modular Exponentiation Circuits 𝐻 • 𝐻 • 𝑞: |0⟩ . . . . . . 𝜑2 𝐻 • 𝑞′ : |0⟩ 𝑅𝑦( 𝑟 2𝑛) 𝑅𝑦( 𝑟 2𝑛−1 ) 𝑅𝑦( 𝑟 2𝑛−2 ) . . . 𝑅𝑦( 𝑟 20 )     Fig. 14. Amplitude amp",
+            "h gcd(𝑐,𝑛) = 1. 𝑄(𝑞1,𝑞2) (𝑘) ≜CU (𝑞1[𝑘]) (𝑐2𝑘∗𝑞2) %𝑛 𝑃(𝑚) ≜new(𝑞1) ; new(𝑞2) ; H(𝑞1) ;𝑅𝑒(𝑄(𝑞1,𝑞2),𝑚) We show the program to prepare the modular exponentiation state below, with the circuit diagram in Figure 13. The program starts with two new length 𝑚qubit arrays 𝑞1 and 𝑞2, and turns 𝑞1 to a uniform superposition by applying 𝑚Hadamard gates. We then repeat 𝑚times a controlled modular multiplication (CU (𝑞1",
+            "validating state preparation programs. For almost all quantum programs, QSV is able to validate the most significant part of the program. For example, the validated modular multiplication program in Figure 13 is essentially 90% of Shor’s algorithm, except for the final inverse QFT gate and measurement. Our type system specifically locates Hadamard operations, but there are no actual restrictions on Hadama"
+        ],
+        "text_position": [
+            [
+                -1,
+                -1
+            ],
+            [
+                6109,
+                6518
+            ],
+            [
+                56312,
+                56719
+            ],
+            [
+                57511,
+                57920
+            ],
+            [
+                88297,
+                88706
+            ]
+        ],
+        "reasoning": "The image shows a quantum circuit for modular exponentiation, which is a quantum algorithm used in cryptography and number theory."
+    },
+    "2501.05616_p16_fig14.png": {
+        "arxiv_number": "arXiv:2501.05616",
+        "page_number": 16,
+        "figure_number": 14,
+        "quantum_gates": [
+            "H",
+            "Ry"
+        ],
+        "quantum_problem": "Amplitude Amplification State Preparation",
+        "descriptions": [
+            "Fig. 14. Amplitude amplification state preparation.",
+            " Fig. 13. Modular Exponentiation Circuits 𝐻 • 𝐻 • 𝑞: |0⟩ . . . . . . 𝜑2 𝐻 • 𝑞′ : |0⟩ 𝑅𝑦( 𝑟 2𝑛) 𝑅𝑦( 𝑟 2𝑛−1 ) 𝑅𝑦( 𝑟 2𝑛−2 ) . . . 𝑅𝑦( 𝑟 20 )     Fig. 14. Amplitude amplification state preparation. 5.0.1 Quantum Loop Programs. We first examine the class of programs only involving quantum unitary gates without measurement. Such programs typically conta",
+            "itude Amplification State Preparation Through Ry Gates. In the amplitude ampli- fication algorithm, one needs to prepare a special superposition state [Suzuki et al. 2020], with the circuits shown in Figure 14. The prepared state is 𝜑2 = 1 √ 2𝑛 Í2𝑛 𝑗|𝑗⟩𝑛|Δ( (2𝑗+1)𝑟 2𝑛 )⟩. Then, the amplitude amplification algorithm utilizes the last qubits (|Δ( (2𝑗+1)𝑟 2𝑛 )⟩) to amplify the amplitudes of the basis-kets hav"
+        ],
+        "text_position": [
+            [
+                -1,
+                -1
+            ],
+            [
+                56497,
+                56904
+            ],
+            [
+                60326,
+                60735
+            ]
+        ],
+        "reasoning": "The image shows a quantum circuit with Hadamard gates and Ry gates. The caption mentions amplitude amplification state preparation, which is a part of the amplitude amplification algorithm. The text also refers to quantum loop programs and the preparation of a special superposition state."
+    },
+    "2501.05616_p18_fig15.png": {
+        "arxiv_number": "arXiv:2501.05616",
+        "page_number": 18,
+        "figure_number": 15,
+        "quantum_gates": [
+            "H",
+            "ADD"
+        ],
+        "quantum_problem": "One step Hamming weight state preparation (repeat-until-success)",
+        "descriptions": [
+            "Fig. 15. One step Hamming weight state preparation (repeat-until-success).",
+            "eini Difaizi Tagba, Sean Frett, and Alex Potanin 𝐻 • 𝐻 • 𝑞1 : |0⟩ 𝜑3 . . . . . . 𝐻 • add(𝑞2, 1) add(𝑞2, 1) add(𝑞2, 1) 𝑞2 : |0⟩ 𝑥 . . . . . . . . .       Fig. 15. One step Hamming weight state preparation (repeat-until-success). a state 𝜑3 = 1 √ 𝑁 Í𝑁 𝑗|𝑐𝑗⟩𝑛, with the number of 1’s bit in 𝑐𝑗is 𝑘. Assuming that 𝜑3 is a length 𝑛qubit state, 𝜑3 has 𝑁different bas",
+            ", 1) 𝑃(𝑛,𝑘) ≜new(𝑞1) ; new(𝑞2) ; H(𝑞1) ;𝑅𝑒(𝑄(𝑞1,𝑞2),𝑛) ; let 𝑥= M (𝑞2) in if (𝑥= 𝑘) {} else 𝑃(𝑛,𝑘) The above is a repeat-until-success program of the Hamming weight program above, with the circuit in Figure 15 showing a single quantum step in 𝑃(𝑛,𝑘). The program starts with two new length 𝑛qubit arrays 𝑞1 and 𝑞2, and turns 𝑞1 to a uniform superposition by applying 𝑛 Hadamard gates. We then repeat 𝑛times of"
+        ],
+        "text_position": [
+            [
+                -1,
+                -1
+            ],
+            [
+                62745,
+                63152
+            ],
+            [
+                63209,
+                63618
+            ]
+        ],
+        "reasoning": "The image shows a quantum circuit for preparing a state with a specific Hamming weight. The circuit includes Hadamard gates and add gates, which are used to manipulate the qubits."
+    },
+    "2501.05616_p19_fig16.png": {
+        "arxiv_number": "arXiv:2501.05616",
+        "page_number": 19,
+        "figure_number": 16,
+        "quantum_gates": [
+            "H",
+            "ADD"
+        ],
+        "quantum_problem": "Preparing a distinct element superposition state",
+        "descriptions": [
+            "Fig. 16. One step of the distinct element state preparation program.",
+            "=𝑞𝑘+2) @𝑞0 𝑞𝑘+2 𝑞0 • 𝑞1 add(𝑞1, 1) (b) Overall One Step Circuit 𝑞2 : |0⟩ 𝐻 𝑄(2, 3) 𝑄(2,𝑛+ 1) 𝑄(3, 4) 𝑄(𝑛,𝑛+ 1) 𝑞3 : |0⟩ 𝐻 𝜑4 . . . . . . . . . 𝑞𝑛+1 : |0⟩ 𝐻 𝑞0 : |0⟩ 𝑞1 : |0⟩ 𝑥   Fig. 16. One step of the distinct element state preparation program. contains 2𝑛different basis-kets for 𝑛Hadamard operations, and the latter has \u0012𝑛 𝑘 \u0013 basis-kets in a 𝑘-th Hamming weight state. So, the suc",
+            "hen the superposition state represents a superposition of all the permutations. We show a repeat-until-success program of preparing the distinct element superposition state above, with the circuit in Figure 16 showing a single quantum step in 𝑃(𝑛). We first initialize a single qubit 𝑞0, and use 𝑇(𝑗) to initialize 𝑛+ 1 different qubit arrays, 𝑞𝑗+1, with 𝑗∈[0,𝑛+ 1), and we assume that 𝑞𝑗+1 is an 𝑚length qubi",
+            "equal. Then, we also add the result to 𝑞1 and apply the comparison circuit again to clean up the ancillary qubit 𝑞0, meaning that we restore 𝑞0’s state to |0⟩. This procedure describes the circuit in Figure 16a. After we apply the 𝑄function to any two different elements in the 𝑛-length array, we observe that 𝑞0 is back to |0⟩state, and 𝑞1 stores the number of same basis-kets between any two distinct 20 Liy"
+        ],
+        "text_position": [
+            [
+                -1,
+                -1
+            ],
+            [
+                65874,
+                66281
+            ],
+            [
+                67694,
+                68103
+            ],
+            [
+                68645,
+                69054
+            ]
+        ],
+        "reasoning": "The image shows a quantum circuit for preparing a distinct element superposition state, which involves initializing qubits, applying Hadamard gates, and performing a series of operations to achieve the desired state."
+    },
+    "2501.05616_p28_fig19.png": {
+        "arxiv_number": "arXiv:2501.05616",
+        "page_number": 28,
+        "figure_number": 19,
+        "quantum_gates": [
+            "CU",
+            "QFT",
+            "SR"
+        ],
+        "quantum_problem": "QFT-based adder",
+        "descriptions": [
+            "Fig. 19. Example Oqasm program: QFT-based adder",
+            "o quantum assembly languages. This section presents Oqasm states and the language’s syntax, semantics, typing, and soundness results. As a running example, the QFT adder [Beauregard 2003] is shown in Figure 19. The Roqc function rz_adder generates an Oqasm program that adds two natural numbers a and b, each of length n qubits. |𝑎𝑛−1⟩ • |𝑎𝑛−1⟩ |𝑎𝑛−2⟩ • |𝑎𝑛−2⟩ ... ... |𝑎0⟩ • |𝑎0⟩ |𝑏𝑛−1⟩ QFT SR 0 SR 1 SR (n-1",
+            "th | 0 ⇒ID (a,0) | S m ⇒CU (a,m) (SR m b); rz_adder' a b m end. Definition rz_adder (a b:var) (n:N) := Rev a ; Rev b ; QFT b ; rz_adder' a b n; QFT−1 b; Rev b ; Rev a. (b) Oqasm metaprogram (in Roqc) Fig. 19. Example Oqasm program: QFT-based adder A.1 OQASM States Bit 𝑏 ::= 0 | 1 Natural number 𝑛 ∈ N Real 𝑟 ∈ R Phase 𝛼(𝑟) ::= 𝑒2𝜋𝑖𝑟 Basis 𝜏 ::= Nor | Phi 𝑛 Unphased qubit 𝑞 ::= |𝑏⟩| |Δ(𝑟)⟩ Qubit 𝑞 ::= 𝛼(𝑟)",
+            "(Figure 22). Operation CU 𝑝𝜄applies instruction 𝜄controlled on qubit position 𝑝. All of the operations in this row—SR, QFT, and CU—will be translated to multiple SQIR gates. The function rz_adder in Figure 19(b) uses many of these instructions; e.g., it uses QFT and QFT−1 and applies CU to the 𝑚th position of variable a to control instruction SR m b. In the last row of Figure 21, instructions Lshift 𝑥, Rs",
+            "remise in X) and that any control qubit is distinct from the target(s) (the fresh premise in CU). This latter property enforces the quantum no-cloning rule. For example, applying the CU in rz_adder’ (Figure 19) is valid because position a,m is distinct from variable b. Second, the type system enforces that instructions leave affected qubits on a proper basis (thereby avoiding entanglement). The rules imple"
+        ],
+        "text_position": [
+            [
+                -1,
+                -1
+            ],
+            [
+                105063,
+                105472
+            ],
+            [
+                105612,
+                106019
+            ],
+            [
+                108374,
+                108783
+            ],
+            [
+                110894,
+                111303
+            ]
+        ],
+        "reasoning": "The image shows a quantum circuit for an adder using the Quantum Fourier Transform (QFT). The circuit performs a series of operations including a QFT, shift registers (SR), and controlled unitary operations (CU). The text defines an OQASM metaprogram for a QFT-based adder, which generates an OQASM program to add two natural numbers."
+    },
+    "2501.05616_p29_fig22.png": {
+        "arxiv_number": "arXiv:2501.05616",
+        "page_number": 29,
+        "figure_number": 22,
+        "quantum_gates": [
+            "Rz"
+        ],
+        "quantum_problem": "The quantum problem is not explicitly stated in the text, but it involves manipulating qubits using RZ gates.",
+        "descriptions": [
+            "Fig. 22.  SR  unfolds to a series of  RZ  in- structions",
+            "| QFT[−1] 𝑛𝑥| CU 𝑝𝜄 | Lshift 𝑥| Rshift 𝑥| Rev 𝑥 Fig. 21. Oqasm syntax. For an operator OP, OP[−1] indi- cates that the operator has a built-in inverse available. SR m ... ... = RZ (m+1) RZ m ... RZ 1 Fig. 22. SR unfolds to a series of RZ in- structions Our linear state representation is possible because applying for any well-typed Oqasm program on any well-formed Oqasm state never causes qubits to be ent",
+            "variables: QFT 𝑛𝑥applies the AQFT to variable 𝑥with 𝑛-bit precision and QFT−1 𝑛𝑥applies its inverse. If 𝑛equals the size of 𝑥, then the AQFT operation is exact. SR[−1] 𝑛𝑥applies a series of RZ gates (Figure 22). Operation CU 𝑝𝜄applies instruction 𝜄controlled on qubit position 𝑝. All of the operations in this row—SR, QFT, and CU—will be translated to multiple SQIR gates. The function rz_adder in Figure 19(b"
+        ],
+        "text_position": [
+            [
+                -1,
+                -1
+            ],
+            [
+                106623,
+                107030
+            ],
+            [
+                108176,
+                108585
+            ]
+        ],
+        "reasoning": "The image shows a quantum circuit where the SR (Shift Register) gate is unfolded into a series of RZ (Rotational Z) gates. This suggests a quantum circuit that manipulates qubits using RZ gates."
+    }
+}
