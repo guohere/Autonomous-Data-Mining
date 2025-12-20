@@ -2,7 +2,7 @@ import os
 
 # --- EXAM CONFIGURATION ---
 EXAM_ID = "63"  # Change this if needed
-TARGET_IMAGES = 250
+TARGET_IMAGES = 9
 
 # --- PATHS ---
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
