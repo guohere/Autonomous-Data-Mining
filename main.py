@@ -29,7 +29,7 @@ def main():
         return
 
     with open(config.PAPER_LIST_PATH, 'r') as f:
-        paper_list = [line.strip() for line in f if line.strip()][:3]
+        paper_list = [line.strip() for line in f if line.strip()]
 
     # Initialize Agents
     data_handler = DataHandler()
@@ -83,9 +83,14 @@ def main():
                     
                     if score > VISION_THRESHOLD:
                         descriptions, positions = miner.extract_context(full_text, fig['figure_number'])
+                        
+                        cap_start, cap_end = miner.find_caption_position(full_text, fig['caption'])
+
                         context_str = " ".join(descriptions)
                         details = vision.extract_details(fig['image_path'], fig['caption'], context_str)
                         
+                        final_positions = [(cap_start, cap_end)] + positions
+
                         if details.get("is_circuit"):
                             entry_key = os.path.basename(fig['image_path'])
                             entry_data = {
@@ -95,8 +100,7 @@ def main():
                                 "quantum_gates": data_handler.clean_gates(details.get('gates', [])),
                                 "quantum_problem": details.get('quantum_problem', 'Unknown'),
                                 "descriptions": [fig['caption']] + descriptions,
-                                "text_position": [(-1, -1)] + positions,
-                                "reasoning": details.get('reasoning', '')
+                                "text_position": final_positions
                             }
                             
                             if data_handler.save_entry(entry_key, entry_data):
