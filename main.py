@@ -19,6 +19,35 @@ VISION_THRESHOLD = 0.5
 TEMP_DIR = os.path.join("data", "temp_extraction")
 
 def main():
+    """
+    Executes the primary data collection pipeline for the Quantum Image Dataset.
+
+    This function orchestrates the interaction between the Downloader, Figure Extractor, 
+    Text Miner, and Vision Agents. It iterates through a provided list of Arxiv IDs, 
+    processes each paper to find quantum circuits, and saves valid entries to the dataset.
+
+    Workflow
+    --------
+    1. **Initialization**: Sets up agents (YOLO, Qwen2-VL, etc.) and file paths.
+    2. **Resume Check**: Scans existing dataset to skip already processed images.
+    3. **Paper Loop**:
+        a. **Download**: Fetches the PDF from Arxiv with rate limiting.
+        b. **Extraction**: Uses YOLOv8 to crop all potential figures to a temporary directory.
+        c. **Validation**:
+            - Runs a visual check (Is it a circuit?).
+            - Runs a 'Poison Pill' check (Is it actually a histogram?).
+            - Extracts context and semantic details (gates, algorithms) via VLM.
+        d. **Storage**: Moves valid images to the final directory and appends metadata to JSONL.
+        e. **Cleanup**: Deletes invalid candidates to save disk space.
+    4. **Finalization**: Converts the temporary JSONL stream to a final JSON dictionary 
+       and logs the processing counts.
+
+    Notes
+    -----
+    - **Resource Management**: Aggressively clears CUDA cache (`torch.cuda.empty_cache()`) 
+      after every image to prevent Out-Of-Memory (OOM) errors on consumer GPUs (e.g., DC 1.07).
+    - **Graceful Shutdown**: Handles `KeyboardInterrupt` to ensure data integrity if stopped manually.
+    """
     print(f"--- Starting Pipeline: Goal {config.TARGET_IMAGES} Images ---")
 
     if not os.path.exists(config.PAPER_LIST_PATH):

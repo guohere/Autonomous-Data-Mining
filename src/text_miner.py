@@ -11,7 +11,22 @@ except LookupError:
 class TextMiner:
     def extract_context(self, full_text: str, fig_number: int, context_sentences: int = 1) -> Tuple[List[str], List[Tuple[int, int]]]:
         """
-        Uses NLTK to robustly split sentences and extract context around 'Fig. X'.
+        Splits the text into sentences and extracts the sentences surrounding a specific Figure reference.
+
+        Parameters
+        ----------
+        full_text : str
+            The complete text extracted from the PDF.
+        fig_number : int
+            The number of the figure to look for (e.g., 1 for "Fig. 1").
+        context_sentences : int, optional
+            The number of sentences before and after the match to include (default is 1).
+
+        Returns
+        -------
+        Tuple[List[str], List[Tuple[int, int]]]
+            - A list of context strings (descriptions).
+            - A list of tuples containing (start_index, end_index) of the text in full_text.
         """
         descriptions = []
         positions = []
@@ -43,8 +58,22 @@ class TextMiner:
 
     def find_caption_position(self, full_text: str, caption: str) -> Tuple[int, int]:
         """
-        Robustly finds the start/end indices of the caption in full_text.
-        Handles cases where full_text has newlines/multi-spaces that the caption string lacks.
+        Locates the start and end indices of a specific caption within the full text.
+        
+        This method employs a multi-stage fallback strategy to handle formatting differences 
+        (e.g., newlines in PDF text vs. spaces in extracted captions).
+
+        Parameters
+        ----------
+        full_text : str
+            The complete text of the document.
+        caption : str
+            The caption text to locate.
+
+        Returns
+        -------
+        Tuple[int, int]
+            A tuple (start_index, end_index). Returns (-1, -1) if not found.
         """
         if not caption or not full_text:
             return (-1, -1)
