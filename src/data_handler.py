@@ -69,38 +69,7 @@ class DataHandler:
                 json.dump(final_dict, f, indent=4, ensure_ascii=False)
             print(f"--- SUCCESS: Dataset saved to {self.final_json_path} ---")
 
-    def cleanup_orphaned_images(self):
-        """
-        Deletes any image in the output directory that is NOT in the final dataset.
-        This handles cases where extraction finished but processing didn't.
-        """
-        print("\n--- Performing Final Cleanup of Orphaned Images ---")
-        
-        # 1. Get official list from JSON
-        accepted_files = self.get_accepted_filenames()
-        
-        # 2. Check disk
-        image_dir = config.FINAL_IMAGE_DIR
-        if not os.path.exists(image_dir): return
-        
-        files_on_disk = os.listdir(image_dir)
-        deleted_count = 0
-        
-        for fname in files_on_disk:
-            if not fname.lower().endswith(".png"): continue
-            
-            # If file on disk is NOT in our accepted list -> Delete
-            if fname not in accepted_files:
-                try:
-                    os.remove(os.path.join(image_dir, fname))
-                    deleted_count += 1
-                except OSError as e:
-                    print(f"[Warning] Could not delete {fname}: {e}")
-                    
-        if deleted_count > 0:
-            print(f"   [-] Deleted {deleted_count} unused images (orphans).")
-        else:
-            print("   [OK] No orphaned images found. Folder is clean.")
+    
 
     def clean_gates(self, raw_list):
         mapping = {

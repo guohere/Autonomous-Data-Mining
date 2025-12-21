@@ -1,13 +1,8 @@
-# -*- coding: utf-8 -*-
-"""
-Main entry point for the Quantum Circuit Dataset extraction pipeline.
-Project Work Natural Language Processing - Winter 2025
-"""
-
 import os
 import requests
 import torch
 import gc
+import shutil  # Added for moving files
 from tqdm import tqdm
 
 import config
@@ -20,6 +15,8 @@ from src.data_handler import DataHandler
 
 # --- CONFIGURATION ---
 VISION_THRESHOLD = 0.5 
+# Define a temporary directory for initial extraction
+TEMP_DIR = os.path.join("data", "temp_extraction")
 
 def main():
     print(f"--- Starting Pipeline: Goal {config.TARGET_IMAGES} Images ---")
@@ -27,6 +24,12 @@ def main():
     if not os.path.exists(config.PAPER_LIST_PATH):
         print(f"[Error] Paper list not found at {config.PAPER_LIST_PATH}")
         return
+        
+    # Ensure directories exist
+    if not os.path.exists(TEMP_DIR):
+        os.makedirs(TEMP_DIR)
+    if not os.path.exists(config.FINAL_IMAGE_DIR):
+        os.makedirs(config.FINAL_IMAGE_DIR)
 
     with open(config.PAPER_LIST_PATH, 'r') as f:
         paper_list = [line.strip() for line in f if line.strip()]
@@ -69,45 +72,74 @@ def main():
             
             try:
                 full_text = pdf_proc.get_full_text()
-                figures = extractor.extract_figures(pdf_path, config.FINAL_IMAGE_DIR)
+                
+                # --- CHANGE 1: Extract to TEMP_DIR instead of FINAL_IMAGE_DIR ---
+                figures = extractor.extract_figures(pdf_path, TEMP_DIR)
 
                 if not figures:
                     data_handler.log_paper_count(paper_id, 0)
                     continue
 
-                # C. Vision Analysis
+                # C. Vision Analysis & Filtering
                 for fig in figures:
                     if total_extracted >= config.TARGET_IMAGES: break
                     
-                    score = vision.get_classification_score(fig['image_path'], fig['caption'])
-                    
-                    if score > VISION_THRESHOLD:
-                        descriptions, positions = miner.extract_context(full_text, fig['figure_number'])
-                        
-                        cap_start, cap_end = miner.find_caption_position(full_text, fig['caption'])
+                    temp_image_path = fig['image_path']
+                    is_valid_image = False # Flag to track if we keep it
 
-                        context_str = " ".join(descriptions)
-                        details = vision.extract_details(fig['image_path'], fig['caption'], context_str)
+                    try:
+                        # 1. Check Score (Is it a circuit visually?)
+                        score = vision.get_classification_score(temp_image_path, fig['caption'])
                         
-                        final_positions = [(cap_start, cap_end)] + positions
-
-                        if details.get("is_circuit"):
-                            entry_key = os.path.basename(fig['image_path'])
-                            entry_data = {
-                                "arxiv_number": paper_id,
-                                "page_number": int(fig['page']),
-                                "figure_number": fig['figure_number'],
-                                "quantum_gates": data_handler.clean_gates(details.get('gates', [])),
-                                "quantum_problem": details.get('quantum_problem', 'Unknown'),
-                                "descriptions": [fig['caption']] + descriptions,
-                                "text_position": final_positions
-                            }
+                        if score > VISION_THRESHOLD:
+                            # 2. Extract Context & Details (Validation via Content)
+                            descriptions, positions = miner.extract_context(full_text, fig['figure_number'])
+                            cap_start, cap_end = miner.find_caption_position(full_text, fig['caption'])
+                            context_str = " ".join(descriptions)
                             
-                            if data_handler.save_entry(entry_key, entry_data):
-                                valid_count_this_paper += 1
-                                total_extracted += 1
-                                pbar.write(f"   [+] ADDED: {entry_key}")
+                            # Vision Agent analyzes details
+                            details = vision.extract_details(temp_image_path, fig['caption'], context_str)
+                            
+                            final_positions = [(cap_start, cap_end)] + positions
 
+                            # 3. Final Decision: Is it a valid circuit with gates?
+                            if details.get("is_circuit"):
+                                # --- CHANGE 2: MOVE valid image to Final Directory ---
+                                filename = os.path.basename(temp_image_path)
+                                final_path = os.path.join(config.FINAL_IMAGE_DIR, filename)
+                                
+                                shutil.move(temp_image_path, final_path)
+                                is_valid_image = True
+                                
+                                # Prepare Entry
+                                entry_data = {
+                                    "arxiv_number": paper_id,
+                                    "page_number": int(fig['page']),
+                                    "figure_number": fig['figure_number'],
+                                    "quantum_gates": data_handler.clean_gates(details.get('gates', [])),
+                                    "quantum_problem": details.get('quantum_problem', 'Unknown'),
+                                    "descriptions": [fig['caption']] + descriptions,
+                                    "text_position": final_positions
+                                }
+                                
+                                # Save Metadata
+                                if data_handler.save_entry(filename, entry_data):
+                                    valid_count_this_paper += 1
+                                    total_extracted += 1
+                                    pbar.write(f"   [+] SAVED: {filename}")
+                    
+                    except Exception as e:
+                        pbar.write(f"   [Image Error] {e}")
+
+                    # --- CHANGE 3: DELETE if invalid ---
+                    # If we didn't mark it valid (and moved it), delete the temp file
+                    if not is_valid_image and os.path.exists(temp_image_path):
+                        try:
+                            os.remove(temp_image_path)
+                        except OSError:
+                            pass # File might be open or already gone
+
+                    # Clear GPU memory after every image to prevent OOM
                     torch.cuda.empty_cache()
 
                 data_handler.log_paper_count(paper_id, valid_count_this_paper)
@@ -125,10 +157,12 @@ def main():
     
     finally:
         # --- FINALIZATION & CLEANUP ---
+        # Clean up any leftover temp files
+        if os.path.exists(TEMP_DIR):
+            shutil.rmtree(TEMP_DIR)
+            
         data_handler.log_remaining_papers(paper_list, processed_papers)
         data_handler.finalize_dataset()
-        data_handler.cleanup_orphaned_images() # <--- Clean and simple!
-        
         session.close()
 
 if __name__ == "__main__":
