@@ -19,6 +19,17 @@ VISION_THRESHOLD = 0.5
 TEMP_DIR = os.path.join("data", "temp_extraction")
 
 def main():
+    """
+    Main pipeline entry point.
+    
+    Workflow:
+    1. Loads paper list.
+    2. Downloads PDFs (with rate limiting).
+    3. Extracts candidates using YOLO.
+    4. Filters candidates using VLM (Visual score + Context).
+    5. Saves valid dataset entries to JSONL.
+    6. Finalizes dataset to JSON.
+    """
     print(f"--- Starting Pipeline: Goal {config.TARGET_IMAGES} Images ---")
 
     if not os.path.exists(config.PAPER_LIST_PATH):

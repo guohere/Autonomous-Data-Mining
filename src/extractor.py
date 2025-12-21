@@ -13,6 +13,15 @@ except: pass
 
 class FigureExtractor:
     def __init__(self):
+        """
+        Initialize the Extractor by downloading and loading the YOLOv8-DocLayNet model.
+        
+        Raises
+        ------
+        Exception
+            If the model cannot be downloaded or loaded.
+        """
+
         print("[Extractor] Initializing Hybrid YOLO + Spatial Matcher...")
         
         # --- STRICT MODEL SELECTION ---
@@ -41,7 +50,40 @@ class FigureExtractor:
 
     def extract_figures(self, pdf_path, output_folder):
         """
-        Extracts figures and performs robust spatial matching to captions.
+        Orchestrates the extraction of figures from a PDF file.
+
+        This method implements a complex pipeline:
+        1. **Rendering**: Renders PDF pages to high-resolution images using `pdfium`.
+        2. **Detection**: Runs YOLOv8 object detection to find all visual elements (figures).
+        3. **Text Mining**: Uses `PDFProcessor` to locate "Fig. X" captions on the page.
+        4. **Spatial Matching**: Algorithms correlate visual bounding boxes with caption 
+           bounding boxes based on vertical proximity and horizontal alignment.
+        5. **Cropping**: Extracts the matched visual region and saves it as a PNG.
+
+        Parameters
+        ----------
+        pdf_path : str
+            The absolute path to the source PDF file.
+        output_folder : str
+            The directory where extracted images will be saved.
+
+        Returns
+        -------
+        List[Dict[str, Any]]
+            A list of dictionaries representing successfully extracted figures.
+            Each dictionary contains:
+            - "image_path": str (Path to the saved PNG)
+            - "page": int (Page number, 1-based)
+            - "figure_number": int (The extracted figure number)
+            - "caption": str (The full text of the matched caption)
+
+        Notes
+        -----
+        The matching heuristic uses a scoring system:
+        `Score = Vertical_Gap + (Horizontal_Misalignment * 0.5)`
+        
+        Lower scores are better. The algorithm prioritizes captions that are directly
+        below an image (small vertical gap) and center-aligned.
         """
         if not os.path.exists(output_folder): os.makedirs(output_folder)
 

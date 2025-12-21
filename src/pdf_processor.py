@@ -3,10 +3,25 @@ import re
 
 class PDFProcessor:
     def __init__(self, pdf_path):
+        """
+        Parameters
+        ----------
+        pdf_path : str
+            Path to the PDF file.
+        """
         self.pdf_path = pdf_path
         self.doc = fitz.open(pdf_path)
 
     def get_full_text(self):
+        """
+        Concatenates text from all pages in the PDF.
+
+        Returns
+        -------
+        str
+            Full string content of the PDF.
+        """
+        
         full_text = ""
         for page in self.doc:
             full_text += page.get_text() + "\n"
@@ -14,8 +29,20 @@ class PDFProcessor:
 
     def extract_captions_on_page(self, page_index):
         """
-        Scans the page for text starting with 'Fig.' or 'Figure'.
-        Returns list of dicts: {'number': int, 'bbox': fitz.Rect, 'text': str}
+        Scans a specific page for text blocks starting with 'Fig.' or 'Figure'.
+
+        Parameters
+        ----------
+        page_index : int
+            The 0-based index of the page.
+
+        Returns
+        -------
+        List[Dict[str, Any]]
+            A list of dictionaries, where each dict contains:
+            - 'number': int (The figure number)
+            - 'bbox': fitz.Rect (The bounding box of the text block)
+            - 'text': str (The full caption text)
         """
         try:
             page = self.doc[page_index]

@@ -11,6 +11,9 @@ class DataHandler:
     """
 
     def __init__(self):
+        """
+        Initializes output paths and ensures the CSV header exists.
+        """
         self.csv_path = config.CSV_OUTPUT_PATH
         self.jsonl_path = os.path.join(os.path.dirname(config.FINAL_JSON_PATH), f"dataset_{config.EXAM_ID}.jsonl")
         self.final_json_path = config.FINAL_JSON_PATH
@@ -21,10 +24,31 @@ class DataHandler:
                 writer.writerow(["Arxiv ID", "Extracted Images"])
 
     def log_paper_count(self, paper_id, count):
+        """
+        Logs the number of images extracted for a specific paper to the CSV.
+
+        Parameters
+        ----------
+        paper_id : str
+            The Arxiv ID.
+        count : int
+            Number of valid images found.
+        """
         with open(self.csv_path, 'a', newline='') as f:
             csv.writer(f).writerow([paper_id, count])
 
     def log_remaining_papers(self, all_paper_ids, processed_ids):
+        """
+        Fills the CSV with blank entries for papers that were not processed
+        (e.g., because the image goal was reached).
+
+        Parameters
+        ----------
+        all_paper_ids : List[str]
+            Full list of papers from the exam text file.
+        processed_ids : Set[str]
+            Set of paper IDs that were already processed.
+        """
         print("--- Finalizing CSV with remaining papers ---")
         with open(self.csv_path, 'a', newline='') as f:
             writer = csv.writer(f)
@@ -33,6 +57,21 @@ class DataHandler:
                     writer.writerow([pid, ""]) 
 
     def save_entry(self, entry_key, entry_data):
+        """
+        Appends a single dataset entry to the temporary JSONL file.
+        
+        Parameters
+        ----------
+        entry_key : str
+            The unique filename of the image.
+        entry_data : dict
+            The metadata dictionary.
+
+        Returns
+        -------
+        bool
+            True if save was successful, False otherwise.
+        """
         try:
             with open(self.jsonl_path, 'a', encoding='utf-8') as f:
                 single_entry = {entry_key: entry_data}
@@ -43,7 +82,15 @@ class DataHandler:
             return False
 
     def get_accepted_filenames(self):
-        """Returns a set of filenames currently saved in the JSONL dataset."""
+        """
+        Reads the JSONL file to identify which images have already been processed
+        (useful for resuming interrupted runs).
+
+        Returns
+        -------
+        Set[str]
+            A set of filenames found in the dataset.
+        """
         accepted = set()
         if os.path.exists(self.jsonl_path):
             with open(self.jsonl_path, 'r', encoding='utf-8') as f:
@@ -55,6 +102,9 @@ class DataHandler:
         return accepted
 
     def finalize_dataset(self):
+        """
+        Converts the temporary JSONL (Lines) file into the final valid JSON dictionary format.
+        """
         print("--- Converting temp data to Final JSON Dictionary... ---")
         final_dict = {}
         if os.path.exists(self.jsonl_path):
@@ -73,8 +123,22 @@ class DataHandler:
 
     def clean_gates(self, raw_list):
         """
-        Normalizes quantum gate names while preserving parameters for complex gates.
-        Example: 'rx(0.5)' -> 'RX(0.5)', 'ccx' -> 'Toffoli'
+        Normalizes a list of quantum gate names into a standard format.
+        
+        Example transformations:
+        - 'rx(0.5)' -> 'RX(0.5)'
+        - 'ccx' -> 'Toffoli'
+        - 'hadamard' -> 'H'
+
+        Parameters
+        ----------
+        raw_list : List[str]
+            Raw gate strings extracted by the VLM.
+
+        Returns
+        -------
+        List[str]
+            Sorted, normalized list of unique gates.
         """
         if not isinstance(raw_list, list): 
             return []

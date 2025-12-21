@@ -10,8 +10,22 @@ USER_AGENT = "StudentProject_Exam63/1.0 (mailto:x.guo@oth-aw.de)"
 
 def download_paper(paper_id, session=None):
     """
-    Downloads a paper from Arxiv with strict rate limiting to avoid bans.
-    Returns: Local file path if successful, None otherwise.
+    Downloads a PDF paper from Arxiv with strict rate limiting mechanisms.
+
+    This function implements a mandatory delay (15-25s) and a penalty box (300s) 
+    for 403/429 errors to comply with Arxiv's API usage policy.
+
+    Parameters
+    ----------
+    paper_id : str
+        The Arxiv ID (e.g., "arXiv:2305.10293" or "2305.10293").
+    session : requests.Session, optional
+        An active requests Session object. If None, a new session is created.
+
+    Returns
+    -------
+    str or None
+        The local file path to the downloaded PDF if successful, otherwise None.
     """
     # Clean ID (remove version v1/v2 if you want the latest, or keep it)
     # usually "2305.10293" works best for the export mirror

@@ -11,6 +11,7 @@ import random
 import numpy as np
 
 def set_seed(seed=42):
+    """Sets random seeds for reproducibility."""
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -20,6 +21,9 @@ set_seed(42)
 
 class VisionAgent:
     def __init__(self):
+        """
+        Initializes the VLM model with 4-bit quantization to fit on consumer GPUs (DC 1.07).
+        """
         print(f"[Vision] Loading {config.VISION_MODEL_PATH} (Low-VRAM Mode)...")
         try:
             # Load in 4-bit to fit on DC 1.07 GPUs
@@ -50,6 +54,19 @@ class VisionAgent:
             raise e
 
     def _get_token_ids(self, word_list):
+        """
+        Retrieves the tokenizer IDs for a list of words.
+        
+        Parameters
+        ----------
+        word_list : List[str]
+            Words to encode.
+            
+        Returns
+        -------
+        List[int]
+            List of unique token IDs.
+        """
         tokenizer = self.processor.tokenizer
         ids = []
         for word in word_list:
@@ -60,10 +77,30 @@ class VisionAgent:
         return list(set(ids))
 
     def _clear_memory(self):
+        """
+        Forces garbage collection and clears CUDA cache to prevent OOM errors.
+        """
         gc.collect()
         torch.cuda.empty_cache()
 
     def _repair_json(self, json_str):
+        """
+        Attempts to fix common malformed JSON issues in LLM output.
+        
+        LLMs often output markdown blocks, Python Booleans (True/False instead of true/false),
+        or truncated strings. This method attempts to normalize them into valid JSON.
+
+        Parameters
+        ----------
+        json_str : str
+            The raw string output from the model.
+
+        Returns
+        -------
+        str
+            The cleaned string candidate.
+        """
+
         json_str = json_str.replace("```json", "").replace("```", "").strip()
         json_str = json_str.replace(": True", ": true").replace(": False", ": false")
         match = re.search(r"(\{.*\})", json_str, re.DOTALL)
@@ -77,7 +114,24 @@ class VisionAgent:
         return json_str
 
     def _run_vlm_check(self, image, prompt):
-        """Helper to run a simple Yes/No check."""
+        """
+        Runs a "Yes/No" probability check on the image.
+
+        Instead of generating text, we inspect the logits of the next token to see
+        if the model assigns higher probability to "Yes" tokens vs "No" tokens.
+
+        Parameters
+        ----------
+        image : PIL.Image.Image
+            The loaded image.
+        prompt : str
+            The query prompt.
+
+        Returns
+        -------
+        float
+            A probability score (0.0 to 1.0) indicating confidence in "Yes".
+        """
         messages = [
             {
                 "role": "user", 
@@ -103,8 +157,25 @@ class VisionAgent:
 
     def detect_plots_poison_pill(self, image):
         """
-        Specifically looks for DATA PLOTS to Reject them.
-        Returns: High score if it IS a plot (Bad for us).
+        Calculates a probability score indicating if the image contains scientific data plots 
+        (histograms, function graphs) rather than quantum circuits.
+
+        This function serves as a negative filter (or 'Poison Pill'). Quantum circuit classifiers 
+        often mistakenly identify block diagrams or histograms as circuits because they share 
+        visual features like straight lines and boxes. This specialized check identifies those 
+        specific 'confuser' classes to filter them out.
+
+        Parameters
+        ----------
+        image : PIL.Image.Image
+            The loaded image to analyze.
+
+        Returns
+        -------
+        float
+            A probability score between 0.0 and 1.0.
+            - High score (~1.0): The image is likely a data plot, chart, or state machine (INVALID).
+            - Low score (~0.0): The image does not contain these artifacts (potentially VALID).
         """
         prompt = """
         Analyze this image for scientific data plotting artifacts.
@@ -125,9 +196,23 @@ class VisionAgent:
 
     def get_classification_score(self, image_path, caption):
         """
-        2-Stage Filter:
-        1. Is it a circuit? (Must be > 0.5)
-        2. Is it a plot? (Must be < 0.5) -> Poison Pill
+        Calculates a confidence score indicating if the image is a valid Quantum Circuit.
+        
+        Implements a 2-Stage Filter:
+        1. Positive Check: Does it look like a circuit?
+        2. Negative Check (Poison Pill): Does it look like a chart/plot?
+
+        Parameters
+        ----------
+        image_path : str
+            Path to the image file.
+        caption : str
+            The extracted caption text.
+
+        Returns
+        -------
+        float
+            Final confidence score (0.0 to 1.0).
         """
         self._clear_memory()
         
@@ -174,6 +259,28 @@ class VisionAgent:
             return 0.0
 
     def extract_details(self, image_path, caption, paper_context):
+        """
+        Generates a detailed JSON analysis of the quantum circuit image.
+
+        Parameters
+        ----------
+        image_path : str
+            Path to the image.
+        caption : str
+            The figure caption.
+        paper_context : str
+            Surrounding sentences from the paper text.
+
+        Returns
+        -------
+        Dict[str, Any]
+            A dictionary containing:
+            - "is_circuit": bool
+            - "reasoning": str
+            - "quantum_problem": str
+            - "gates": List[str]
+        """
+
         self._clear_memory()
         try:
             image = Image.open(image_path).convert("RGB")
