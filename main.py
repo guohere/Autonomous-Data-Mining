@@ -9,6 +9,8 @@ import requests
 import torch
 import gc
 from tqdm import tqdm
+from PIL import Image 
+import cv2
 
 import config
 from src.downloader import download_paper, USER_AGENT
@@ -80,7 +82,8 @@ def main():
             
             try:
                 full_text = pdf_proc.get_full_text()
-                figures = extractor.extract_figures(pdf_path, config.FINAL_IMAGE_DIR)
+                # Note: We don't pass output_folder anymore, or we just ignore it in extractor
+                figures = extractor.extract_figures(pdf_path, config.FINAL_IMAGE_DIR) 
 
                 if not figures:
                     data_handler.log_paper_count(paper_id, 0)
@@ -90,20 +93,30 @@ def main():
                 for fig in figures:
                     if total_extracted >= config.TARGET_IMAGES: break
                     
-                    score,details = vision.get_classification_score(fig['image_path'], fig['caption'])
+                    # 1. Convert Memory Image (OpenCV BGR) -> PIL (RGB)
+                    img_rgb = cv2.cvtColor(fig['image_np'], cv2.COLOR_BGR2RGB)
+                    pil_image = Image.fromarray(img_rgb)
+
+                    # 2. Check Validity (Pass PIL object, not path)
+                    score, details = vision.get_classification_score(pil_image, fig['caption'])
                     
                     if score > VISION_THRESHOLD:
                         descriptions, positions = miner.extract_context(full_text, fig['figure_number'])
-                        
                         cap_start, cap_end = miner.find_caption_position(full_text, fig['caption'])
-
                         context_str = " ".join(descriptions)
-                        details = vision.extract_details(fig['image_path'], fig['caption'], context_str)
                         
+                        # 3. Extract Details (Pass PIL object)
+                        details = vision.extract_details(pil_image, fig['caption'], context_str)
                         final_positions = [(cap_start, cap_end)] + positions
 
                         if details.get("is_circuit"):
-                            entry_key = os.path.basename(fig['image_path'])
+                            # --- VALIDATION PASSED: SAVE NOW ---
+                            entry_key = fig['proposed_filename']
+                            save_path = os.path.join(config.FINAL_IMAGE_DIR, entry_key)
+                            
+                            # Save to disk
+                            cv2.imwrite(save_path, fig['image_np'])
+                            
                             entry_data = {
                                 "arxiv_number": paper_id,
                                 "page_number": int(fig['page']),

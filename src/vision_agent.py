@@ -133,7 +133,10 @@ class VisionAgent:
         details = {"circuit_score": 0.0, "plot_score": 0.0, "final_score": 0.0}
 
         try:
-            image = Image.open(image_path).convert("RGB")
+            if isinstance(image_path, str):
+                image = Image.open(image_path).convert("RGB")
+            else:
+                image = image_path.convert("RGB")
             
             # --- STAGE 1: Positive Identification ---
             circuit_prompt = f"""
@@ -197,7 +200,10 @@ class VisionAgent:
         """
         self._clear_memory()
         try:
-            image = Image.open(image_path).convert("RGB")
+            if isinstance(image_path, str):
+                image = Image.open(image_path).convert("RGB")
+            else:
+                image = image_path.convert("RGB")
 
             prompt = f"""
             You are an expert Quantum Computing Researcher.

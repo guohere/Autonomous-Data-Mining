@@ -159,11 +159,11 @@ class FigureExtractor:
                             crop = img_np[y1:y2, x1:x2]
                             
                             save_name = f"{filename_base}_p{i+1}_fig{cap['number']}.png"
-                            save_path = os.path.join(output_folder, save_name)
-                            cv2.imwrite(save_path, crop)
+                           
                             
                             results.append({
-                                "image_path": save_path,
+                                "image_np": crop,                 # Raw image data
+                                "proposed_filename": save_name,   # Name we WILL use if valid
                                 "page": i + 1,
                                 "figure_number": cap['number'],
                                 "caption": cap['text']
