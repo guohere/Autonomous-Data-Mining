@@ -102,28 +102,65 @@ class DataHandler:
         else:
             print("   [OK] No orphaned images found. Folder is clean.")
 
-    def clean_gates(self, raw_list):
-        mapping = {
-            "hadamard": "H", "h": "H", "x": "X", "not": "X", "y": "Y", "z": "Z",
-            "cnot": "CNOT", "cx": "CNOT", "cz": "CZ", "s": "S", "t": "T",
-            "rx": "Rx", "ry": "Ry", "rz": "Rz", "swap": "SWAP",
-            "toffoli": "Toffoli", "ccx": "Toffoli", "measure": "Measurement",
-            "barrier": "Barrier"
-        }
-        cleaned = set()
-        if not isinstance(raw_list, list): return []
+    import re
 
-        for item in raw_list:
-            g_raw = item.get("gate", str(item)) if isinstance(item, dict) else str(item)
-            g_clean = g_raw.lower().strip()
-            g_clean = re.sub(r'\s*gate\s*', '', g_clean)
-            match = re.match(r'^([a-z0-9†]+)', g_clean)
+def clean_gates(self, raw_list):
+    """
+    Normalizes quantum gate names while preserving parameters for complex gates.
+    Example: 'rx(0.5)' -> 'RX(0.5)', 'ccx' -> 'Toffoli'
+    """
+    if not isinstance(raw_list, list): 
+        return []
+
+    # 1. A rich mapping of aliases to standard names
+    mapping = {
+        "h": "H", "hadamard": "H", 
+        "x": "X", "not": "X", "px": "X",
+        "y": "Y", "py": "Y", 
+        "z": "Z", "pz": "Z",
+        "cnot": "CNOT", "cx": "CNOT", "cx_gate": "CNOT",
+        "cz": "CZ", "cs": "CS",
+        "s": "S", "sdg": "S†",
+        "t": "T", "tdg": "T†",
+        "rx": "RX", "ry": "RY", "rz": "RZ",
+        "u1": "U1", "u2": "U2", "u3": "U3",
+        "swap": "SWAP", "iswap": "iSWAP",
+        "toffoli": "Toffoli", "ccx": "Toffoli",
+        "measure": "Measure", "m": "Measure",
+        "barrier": "Barrier", "id": "Identity"
+    }
+
+    cleaned = set()
+
+    for item in raw_list:
+        # Handle dicts (e.g. from Qiskit dumps) or plain strings
+        g_raw = item.get("gate", str(item)) if isinstance(item, dict) else str(item)
+        g_str = g_raw.strip()
+        
+        # 2. Regex to separate the Base Name from the Parameters
+        # Matches: "rx", "rx(0.5)", "U3(0.1, 0.2)", "control-Z"
+        # Group 1 (Base): Starts with letters, allows numbers (e.g., U3) or 'dagger'
+        # Group 2 (Params): Optional content inside parenthesis
+        match = re.match(r'^([a-zA-Z0-9†\-\_]+)(?:\((.*)\))?$', g_str)
+
+        if match:
+            base_name = match.group(1).lower().replace("gate", "").strip()
+            params = match.group(2)  # This is None if no parenthesis existed
+
+            # Normalize the base name using the map, or fallback to Uppercase
+            norm_name = mapping.get(base_name, base_name.upper())
+
+            # 3. Reconstruct: If it had params, keep them attached to the normalized name
+            if params:
+                final_gate = f"{norm_name}({params})"
+            else:
+                final_gate = norm_name
             
-            if match:
-                core_name = match.group(1)
-                if core_name in mapping:
-                    cleaned.add(mapping[core_name])
-                elif len(core_name) <= 6 and core_name.isalnum():
-                    cleaned.add(core_name.upper())
+            cleaned.add(final_gate)
+        
+        else:
+            # Fallback for very weird formats (just keep them as-is)
+            if len(g_str) < 20: 
+                cleaned.add(g_str)
 
-        return list(cleaned)
+    return sorted(list(cleaned)) # Returning sorted list is usually cleaner for UI

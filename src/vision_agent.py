@@ -130,7 +130,8 @@ class VisionAgent:
         2. Is it a plot? (Must be < 0.5) -> Poison Pill
         """
         self._clear_memory()
-        
+        details = {"circuit_score": 0.0, "plot_score": 0.0, "final_score": 0.0}
+
         try:
             image = Image.open(image_path).convert("RGB")
             
@@ -149,7 +150,8 @@ class VisionAgent:
             """
             
             circuit_score = self._run_vlm_check(image, circuit_prompt)
-            
+            details["circuit_score"] = circuit_score
+
             # Optimization: If it's definitely not a circuit, return early
             if circuit_score < 0.2:
                 return circuit_score
@@ -158,20 +160,21 @@ class VisionAgent:
             # If the model thinks it might be a circuit (score > 0.2), 
             # we check if it was fooled by a plot next to a circuit.
             plot_score = self.detect_plots_poison_pill(image)
-            
+            details["plot_score"] = plot_score
+
             # If it looks like a plot (>50%), we nuke the score
             if plot_score > 0.5:
                 # Penalize heavily. 
                 # If plot_score is 0.9 (definitely a plot), final score becomes tiny.
                 final_score = circuit_score * (1.0 - plot_score)
                 print(f"   [Poison Pill] Circuit: {circuit_score:.2f} | Plot Detected: {plot_score:.2f} -> Final: {final_score:.2f}")
-                return final_score
+                return final_score, details
 
-            return circuit_score
+            return circuit_score, details
 
         except Exception as e:
             print(f"[Classification Error] {e}")
-            return 0.0
+            return 0.0, details
 
     def extract_details(self, image_path, caption, paper_context):
         """

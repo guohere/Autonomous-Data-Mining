@@ -90,7 +90,7 @@ def main():
                 for fig in figures:
                     if total_extracted >= config.TARGET_IMAGES: break
                     
-                    score = vision.get_classification_score(fig['image_path'], fig['caption'])
+                    score,details = vision.get_classification_score(fig['image_path'], fig['caption'])
                     
                     if score > VISION_THRESHOLD:
                         descriptions, positions = miner.extract_context(full_text, fig['figure_number'])
