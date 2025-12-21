@@ -22,6 +22,17 @@ from src.data_handler import DataHandler
 VISION_THRESHOLD = 0.5 
 
 def main():
+    """
+    Main execution pipeline for the Quantum Circuit Dataset extraction.
+
+    Iterates through the paper list, downloads PDFs, extracts figures,
+    analyzes them using Vision Agents, and saves valid quantum circuits
+    to a JSONL dataset.
+
+    Returns
+    -------
+    None
+    """
     print(f"--- Starting Pipeline: Goal {config.TARGET_IMAGES} Images ---")
 
     if not os.path.exists(config.PAPER_LIST_PATH):

@@ -174,6 +174,24 @@ class VisionAgent:
             return 0.0
 
     def extract_details(self, image_path, caption, paper_context):
+        """
+        Analyzes an image to extract quantum gates and algorithm details.
+
+        Parameters
+        ----------
+        image_path : str
+            Local path to the image file.
+        caption : str
+            The figure caption extracted from the PDF.
+        paper_context : str
+            Surrounding text context from the paper.
+
+        Returns
+        -------
+        dict
+            A dictionary containing keys 'is_circuit', 'quantum_problem',
+            'gates', and 'reasoning'.
+        """
         self._clear_memory()
         try:
             image = Image.open(image_path).convert("RGB")

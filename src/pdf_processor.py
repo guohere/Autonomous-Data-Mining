@@ -9,7 +9,7 @@ class PDFProcessor:
     def get_full_text(self):
         full_text = ""
         for page in self.doc:
-            full_text += page.get_text()
+            full_text += page.get_text() + "\n"
         return full_text
 
     def extract_captions_on_page(self, page_index):
