@@ -151,7 +151,6 @@ def main():
         # --- FINALIZATION & CLEANUP ---
         data_handler.log_remaining_papers(paper_list, processed_papers)
         data_handler.finalize_dataset()
-        data_handler.cleanup_orphaned_images() # <--- Clean and simple!
         
         session.close()
 
